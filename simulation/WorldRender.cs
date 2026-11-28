@@ -25,8 +25,8 @@ public partial class WorldRender : Node3D
 	
 	//  -World size
 	private const int _chunkWidth = 32, _chunkDepth = 32, _chunkHeight = 32;
-	private const int _gridWidth = 128, _gridDepth = 128, _gridHeight = 128;
-	private const int _minTerrainHeight = 10, _maxTerrainHeight = 60;
+	private const int _gridWidth = 256, _gridDepth = 256, _gridHeight = 128;
+	private const int _minTerrainHeight = 10, _maxTerrainHeight = 45;
 	private const float _waterPercentage = 0.4f;
 	
 	//  -GPU
@@ -372,7 +372,7 @@ public partial class WorldRender : Node3D
 		var view = new RDTextureView();
 
 		// Generate World
-		var worldSize = new Vector3I(_gridWidth, _gridHeight, _gridDepth);
+		Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
 		var initialData = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterPercentage);
 		
 		byte[] initialBytes = new byte[VoxelCount * 8];

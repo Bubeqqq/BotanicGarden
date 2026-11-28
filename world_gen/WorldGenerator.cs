@@ -1,20 +1,28 @@
 using Godot;
 using System;
 using BotanicGarden.Common;
+using System.Linq;
+using System.Diagnostics;
 
 namespace BotanicGarden.WorldGen;
 
+/**
+ * To add a new flower add it to the seeds_idx | works for flowers on land NOT IN WATER
+ */
 public static class WorldGenerator
 {
-    private const ushort WATER_IDX = 8193;
-    private const ushort DIRT_IDX = 6144;
-    private const ushort STONE_IDX = 2048;
-    private const ushort WOOD_IDX = 2049;
-    private const ushort AIR_IDX = 0;
-    private const ushort IGNORE_IDX = ushort.MaxValue;
+    internal const ushort WATER_IDX = 8193;
+    internal const ushort DIRT_IDX = 6144;
+    internal const ushort STONE_IDX = 2048;
+    internal const ushort WOOD_IDX = 2049;
+    internal const ushort AIR_IDX = 0;
+    internal static readonly ushort[] LAND_SEEDS_IDX = [4096, 4101];
+    internal static readonly ushort[] WATER_SEEDS_IDX = [];
+    internal const ushort IGNORE_IDX = ushort.MaxValue;
 
     private static int CoordsToNo(Vector3I coords, Vector3I size)
     {
+        Debug.Assert(InBounds(coords, size));
         var index = coords.X + (coords.Y  + coords.Z * size.Y) * size.X;
         return index;
     }
@@ -26,6 +34,13 @@ public static class WorldGenerator
         var z = index / (gridSize.X * gridSize.Y);
         var v = new Vector3I(x, y, z);
         return v;
+    }
+
+    private static bool InBounds(Vector3I c, Vector3I size)
+    {
+        return c.X >= 0 && c.X < size.X &&
+               c.Y >= 0 && c.Y < size.Y &&
+               c.Z >= 0 && c.Z < size.Z;
     }
 
     private static bool BlockInBlockList(ushort block, ushort[] blockList)
@@ -49,14 +64,17 @@ public static class WorldGenerator
         Model model,
         ushort[] allowedSpawnBlockTypes,
         ushort[] allowedReplaceBlockTypes,
-        ushort[] ignoreCopyBlockTypes
+        ushort[] ignoreCopyBlockTypes,
+        bool randomizeRotation = false
     )
     {
-        ignoreCopyBlockTypes = [..ignoreCopyBlockTypes, IGNORE_IDX];
-        ushort spawnBlock = world[4 * CoordsToNo(position-model.origin, gridSize)];
+        if (!InBounds(position, gridSize)) return false;
+        ushort spawnBlock = world[4 * CoordsToNo(position, gridSize)];
         if (!BlockInBlockList(spawnBlock, allowedSpawnBlockTypes)) return false;
+        
+        ignoreCopyBlockTypes = [..ignoreCopyBlockTypes, IGNORE_IDX];
 
-        // todo: implement
+        if (randomizeRotation) model = model.RandomOrientation();
 
         var minWorld = position;
         var maxWorld = gridSize - position;
@@ -97,7 +115,7 @@ public static class WorldGenerator
         return true;
     }
 
-    public static void ScatterModel(
+    public static int ScatterModel(
         ushort[] world,
         Vector3I gridSize,
         Model model,
@@ -106,17 +124,33 @@ public static class WorldGenerator
         int[,] heightMap,
         ushort[] allowedSpawnBlockTypes,
         ushort[] allowedReplaceBlockTypes,
-        ushort[] ignoreCopyBlockTypes
+        ushort[] ignoreCopyBlockTypes,
+        bool randomizeRotation = false,
+        int maxFail = 20
     )
     {
-        var random = new Random();
+        Random random = new();
+        int successCount = 0;
+        int failCount = 0;
         for (int i = 0; i < count; ++i)
         {
-            int x = random.Next() % heightMap.GetLength(0);
-            int z = random.Next() % heightMap.GetLength(1);
-            var position = new Vector3I(x, heightMap[x, z] + verticalOffset, z);
-            if (!PasteModel(world, gridSize, position, model, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes)) --i;
+            int x = random.Next(gridSize.X);
+            int z = random.Next(gridSize.Z);
+            int y = heightMap[x, z] + verticalOffset;
+
+            var position = new Vector3I(x, y, z);
+
+
+            if (PasteModel(world, gridSize, position, model, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation))
+            {
+                successCount++;
+            } else
+            {
+                failCount++;
+                if (failCount < maxFail) --i;
+            }
         }
+        return successCount;
     }
 
     public static ushort[] Generate(
@@ -129,15 +163,20 @@ public static class WorldGenerator
         int VoxelCount = gridSize.X * gridSize.Z * gridSize.Y;
         int terrainHeight = maxTerrainHeight - minTerrainHeight;
         int waterLevel = minTerrainHeight + (int)Math.Floor(terrainHeight * waterPercentage);
+        Vector3I regionSize = new(128, 1, 128);
+        int regionCount = (gridSize.X * gridSize.Z) / (regionSize.X * regionSize.Z);
 
         var world = new ushort[VoxelCount * 4];
 
-        // Generate Height Map
+        #region Generate Height Map
+
         var map = DiamondSquare.Generate(gridSize.X, gridSize.Z, DiamondSquare.StartIterForRegionSize(gridSize.X, gridSize.Z, 128));
         DiamondSquare.Standardize(map, gridSize.X, gridSize.Z, .175f);
         int[,] heightMap = map.Convert(x => (int)((x * terrainHeight) + minTerrainHeight));
 
-        // Generate Landmass and Water
+        #endregion
+
+        #region Generate Landmass and Water
         for (var i = 0; i < VoxelCount; i++)
         {
             var x = i % gridSize.X;
@@ -145,65 +184,128 @@ public static class WorldGenerator
             var z = i / (gridSize.X * gridSize.Y);
             var idx = i * 4;
 
-            if (y <= heightMap[x, z])
-            {
-                world[idx] = DIRT_IDX;
-            }
-            else if (y <= waterLevel)
-            {
-                world[idx] = WATER_IDX;
-            }
-            else
-            {
-                world[idx] = AIR_IDX;
-            }
+            if (y <= heightMap[x, z]) world[idx] = DIRT_IDX;
+            else if (y <= waterLevel) world[idx] = WATER_IDX;
+            else                      world[idx] = AIR_IDX;
         }
+        #endregion
 
-        // Generate Perimeter Fence
-        // Todo: fix
-        var fencePicketSize = new Vector3I(1, 20, 5);
-        var fencePicketData = new ushort[4 * (int)fencePicketSize.Length()];
-        for (int i = 0; i < (int)fencePicketSize.Length(); ++i) fencePicketData[4*i] = WOOD_IDX;
-        var fencePicket = new Model(
-            new Vector3I(1, 5, 2),
-            fencePicketSize,
-            fencePicketData
-        );
-        var startPosition = new Vector2I(2, 2);
-        var offset = new Vector2I(7, 0);
-        for (int i = 0; i < 5; ++i)
-        {
-            Vector2I xz = startPosition + offset * i;
-            var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-            GD.PrintS(position);
-            PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [AIR_IDX], []);
-        }
+        // // Todo: wth do i do with this
+        #region Generate Perimeter Fence
 
-        // Generate Lampposts
+        // {
+        //     Vector3I fencePicketSize = new(2, 40, 7);
+        //     int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
+        //     var fencePicketData = new ushort[4 * fencePicketCount];
+
+        //     for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+
+        //     var fencePicket = new Model(
+        //         new Vector3I(1, 5, 2),
+        //         fencePicketSize,
+        //         fencePicketData
+        //     );
+        //     {
+        //         var startPosition = new Vector2I(3, 8);
+        //         var offset = new Vector2I(0, 32);
+        //         for (int i = 0; i < gridSize.Z/offset.Y; ++i)
+        //         {
+        //             Vector2I xz = startPosition + offset * i;
+        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+        //             GD.PrintS(position);
+        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+        //         }
+        //     }
+        //     {
+        //         var startPosition = new Vector2I(gridSize.X - 3, 8);
+        //         var offset = new Vector2I(0, 32);
+        //         for (int i = 0; i < gridSize.Z/offset.Y; ++i)
+        //         {
+        //             Vector2I xz = startPosition + offset * i;
+        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+        //             GD.PrintS(position);
+        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+        //         }
+        //     }
+        // }
+
+        // {
+        //     Vector3I fencePicketSize = new(7, 40, 3);
+        //     int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
+        //     var fencePicketData = new ushort[4 * fencePicketCount];
+
+        //     for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+
+        //     var fencePicket = new Model(
+        //         new Vector3I(1, 5, 2),
+        //         fencePicketSize,
+        //         fencePicketData
+        //     );
+
+        //     {
+        //         var startPosition = new Vector2I(8, 3);
+        //         var offset = new Vector2I(32, 0);
+        //         for (int i = 0; i < gridSize.X/offset.X; ++i)
+        //         {
+        //             Vector2I xz = startPosition + offset * i;
+        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+        //             GD.PrintS(position);
+        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+        //         }
+        //     }
+        //     {
+        //         var startPosition = new Vector2I(8, gridSize.X - 3);
+        //         var offset = new Vector2I(32, 0);
+        //         for (int i = 0; i < gridSize.X/offset.X; ++i)
+        //         {
+        //             Vector2I xz = startPosition + offset * i;
+        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+        //             GD.PrintS(position);
+        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+        //         }
+        //     }
+        // }
+
+        #endregion
+
         // Todo: implement
+        #region Generate Lampposts
+        #endregion
 
-        // Scatter rocks
-        // Todo: add new models
-        var rock_test = new Model(
-            new Vector3I(1, 1, 1),
-            new Vector3I(3, 3, 3),
-            [
-                AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-                STONE_IDX,0,0,0, AIR_IDX  ,0,0,0, STONE_IDX,0,0,0,
-                STONE_IDX,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
+        // Todo: add new rock models
+        #region Scatter rocks
 
-                AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-                AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-                STONE_IDX,0,0,0, AIR_IDX  ,0,0,0, AIR_IDX  ,0,0,0,
+        // new Model(
+        //     new Vector3I(1, 1, 1),
+        //     new Vector3I(3, 3, 3),
+        //     [
+        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
+        //         STONE_IDX,0,0,0, AIR_IDX  ,0,0,0, STONE_IDX,0,0,0,
+        //         STONE_IDX,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
 
-                STONE_IDX,0,0,0, STONE_IDX,0,0,0, AIR_IDX  ,0,0,0,
-                STONE_IDX,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-                AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0
-            ]
-        );
-        // PasteModel(world, gridSize, new Vector3I(128, 64, 128), rock_test, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX], []);
-        ScatterModel(world, gridSize, rock_test, 20, 1, heightMap, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX], []);
+        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
+        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
+        //         STONE_IDX,0,0,0, AIR_IDX  ,0,0,0, AIR_IDX  ,0,0,0,
 
+        //         STONE_IDX,0,0,0, STONE_IDX,0,0,0, AIR_IDX  ,0,0,0,
+        //         STONE_IDX,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
+        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0
+        //     ]
+        // )
+
+        Model[] rocks = Model.rocks;
+
+        const double rocksCountPerRegion = 32;
+        if (rocks.Length != 0)
+        {
+            double rocksCountPerRockType = rocksCountPerRegion * regionCount / rocks.Length;
+            foreach (var rock in rocks)
+            {
+                int count = ScatterModel(world, gridSize, rock, (int)Math.Ceiling(rocksCountPerRockType), 1, heightMap, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX], [], true);
+            }
+        }
+
+        // Paste Random rock cube (debugging)
         // var random_size = new Vector3I(20, 20, 20);
         // var random_len = random_size.X * random_size.Y * random_size.Z;
         // var random_array = new ushort[random_len];
@@ -214,40 +316,50 @@ public static class WorldGenerator
         //     random_size,
         //     random_array
         // );
-        // // GD.PrintS(rock_test2);
-        // PasteModel(world, gridSize, new Vector3I(128, 64, 128), rock_test2, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX]);
+        // GD.PrintS(rock_test2);
+        // PasteModel(world, gridSize, new Vector3I(128, 64, 128), rock_test2, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX], []);
 
-        // Scatter seeds
-        // Todo: implement
+        #endregion
 
-        var whichFlower = false;
-        for (var i = 0; i < VoxelCount; i++)
+        #region Scatter seeds
+
+        // Create flower models
+        Model[] landFlowers = [.. LAND_SEEDS_IDX.Select(
+            SEED_IDX => new Model (
+                new Vector3I(0,1,0),
+                new Vector3I(1,2,1),
+                [IGNORE_IDX,1,1,1, SEED_IDX,1,1,1]
+            )
+        )];
+        Model[] waterFlowers = [.. WATER_SEEDS_IDX.Select(
+            SEED_IDX => new Model (
+                new Vector3I(0,1,0),
+                new Vector3I(1,2,1),
+                [IGNORE_IDX,1,1,1, SEED_IDX,1,1,1]
+            )
+        )];
+
+        // Calculate how many flowers to spawn
+        const double landFlowerCountPerRegion = 64;
+        const double waterFlowerCountPerRegion = 64;
+
+        if (landFlowers.Length != 0)
         {
-            var x = i % gridSize.X;
-            var y = (i / gridSize.X) % gridSize.Y;
-            var z = i / (gridSize.X * gridSize.Y);
-            var idx = i * 4;
-
-            if ( y == (int)(map[x, z] * terrainHeight) + minTerrainHeight + 1 && GD.Randf() < 0.003f)
+            double landFlowerCountPerFlowerType = landFlowerCountPerRegion * regionCount / landFlowers.Length;
+            foreach (var landFlower in landFlowers)
             {
-                world[idx] = whichFlower ? (ushort)4096 : (ushort)4101;
-                whichFlower = !whichFlower;
+                int count = ScatterModel(world, gridSize, landFlower, (int)Math.Ceiling(landFlowerCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, AIR_IDX], []);
             }
-            
-            // if(y <= 15)
-            // 	world[idx] = 6144;
-            // else if (y == 16 && x % 16 == 0 && z % 16 == 0)
-            // {
-            //     //initialData[idx] = whichFlower ? (short)4096 : (short)4101;
-            //     whichFlower = !whichFlower;
-            // }
-            // else
-            // 	world[idx] = 0;
-                    
-            world[idx + 1] = 1;
-            world[idx + 2] = 1;
-            world[idx + 3] = 1;
         }
+        if (waterFlowers.Length != 0)
+        {
+            double waterFlowerCountPerFlowerType = waterFlowerCountPerRegion * regionCount / waterFlowers.Length;
+            foreach (var waterFlower in waterFlowers){
+                int count = ScatterModel(world, gridSize, waterFlower, (int)Math.Ceiling(waterFlowerCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, WATER_IDX], []);
+            }
+        }
+        
+        #endregion
 
         return world;
     }
