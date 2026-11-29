@@ -148,7 +148,7 @@ void fragment() {
 
         ivec3 global_voxel = chunk_global_origin + map_pos;
         
-        float r = rand_fast(uvec3(global_voxel.rgb), 1u) / 30.0;
+        float r = rand_fast(uvec3(global_voxel.rgb), 1u) / 3.0;
         
         ivec4 voxel = texelFetch(image, global_voxel, 0);
         
@@ -181,7 +181,7 @@ void fragment() {
                     color.rgb = mix(color.rgb, vec3(1.0, 1.0, 0.5), 0.35);
                 }
                 
-                actual_color = add_colors(actual_color, color + vec4(r, r, r, 0));
+                actual_color = add_colors(actual_color, color * (1.0 + vec4(r, r, r, 0.0)));
                 
                 if (actual_color.a >= 0.995) {
                     actual_color.a = 1.0;
