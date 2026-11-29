@@ -1,9 +1,12 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using BotanicGarden.WorldGen;
 using System.Reflection.Metadata;
+using FileAccess = Godot.FileAccess;
+
 // using System.Numerics;
 
 namespace BotanicGarden.Simulation;
@@ -103,32 +106,97 @@ public partial class WorldRender : Node3D
 
     private int _simStepsCounter = 0;
     private double _currentSimStepsPerSec = 0.0;
+    
+    //Simulation loading and saving
+    private Callable _onSimulationSaveRequested;
+    private Callable _onOptionsSaveRequested;
+    private string _simulationSavePath;
+     /*
+      *  Options file
+      *     [0] = next plant index
+      */
 	
 	public override void _Ready()
 	{
-		GD.Print("Voxel Renderer");
-
-		SetBackground(new Color(0.1f, 0.15f, 0.25f));
-		AddLight();
-		
-		_rd = RenderingServer.GetRenderingDevice();
-		
-		SetupMaterial();
-		ApplyColorsAs2DTexture();
-		SetupChunks();
-		SetupPingPongBuffers();
+        SetBackground(new Color(0.1f, 0.15f, 0.25f));
+        AddLight();
         
-        _onAnalysisCompletedCallable = Callable.From<byte[]>(OnAnalysisCompleted);
-		
-		SetupComputeShaderData("res://voxel_data/voxel_data.json");
-		SetComputeShader("res://simulation/compute/main.glsl", 0.02f);
-
-		SetupInteractionShader("res://simulation/compute/interaction.glsl");
-        SetupAnalysisShader("res://simulation/compute/Analysis.glsl");
-        
-		GD.Print("Done");
+        GenerateNewSimulation();
+        //LoadSimulationFromFile("/home/blazej/Desktop/saves");
 	}
 
+    public void LoadSimulationFromFile(string path)
+    {
+        byte[] rawBytesWorld = File.ReadAllBytes(path + "/save.sim");
+        ReadOnlySpan<ushort> voxels = MemoryMarshal.Cast<byte, ushort>(rawBytesWorld);
+        
+        byte[] rawBytesOptions = File.ReadAllBytes(path + "/options.conf");
+        ReadOnlySpan<int> options = MemoryMarshal.Cast<byte, int>(rawBytesOptions);
+
+        StartSimulation(voxels.ToArray(), options.ToArray());
+    }
+
+    public void SaveSimulationToFile(string path)
+    {
+        _simulationSavePath = path;
+        _rd.TextureGetDataAsync(_useAtoB ? _texB : _texA, 0, _onSimulationSaveRequested);
+
+        _rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
+    }
+
+    public void GenerateNewSimulation()
+    {
+        Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
+        var voxels = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterPercentage);
+        
+        StartSimulation(voxels, new int[1]);
+    }
+
+    private void StartSimulation(ushort[] world, int[] options)
+    {
+        _useAtoB = true;
+
+        _timer = 0.0; 
+        _frameTimer = 0; 
+        _totalSimTime = 0.0; 
+        _simStepsCounter = 0;
+        
+        CleanupGpuResources();
+        
+        GD.Print("Voxel Renderer");
+        GD.Print($"Plant index: {options[0]}");
+		
+        _rd = RenderingServer.GetRenderingDevice();
+		
+        SetupMaterial();
+        ApplyColorsAs2DTexture();
+        SetupChunks();
+        
+        _onAnalysisCompletedCallable = Callable.From<byte[]>(OnAnalysisCompleted);
+        _onSimulationSaveRequested = Callable.From<byte[]>(OnSaveSimulation);
+        _onOptionsSaveRequested = Callable.From<byte[]>(OnSaveOptions);
+        
+        SetupPingPongBuffers(world);
+		
+        SetupComputeShaderData("res://voxel_data/voxel_data.json", options[0]);
+        SetComputeShader("res://simulation/compute/main.glsl", 0.02f);
+
+        SetupInteractionShader("res://simulation/compute/interaction.glsl");
+        SetupAnalysisShader("res://simulation/compute/Analysis.glsl");
+        
+        GD.Print("Done");
+    }
+
+    private void OnSaveSimulation(byte[] rawBytes)
+    {
+        File.WriteAllBytes(_simulationSavePath + "/save.sim", rawBytes);
+    }
+    
+    private void OnSaveOptions(byte[] rawBytes)
+    {
+        File.WriteAllBytes(_simulationSavePath + "/options.conf", rawBytes);
+    }
+    
     public void SetTransparentSoil(bool transparent)
     {
         _material.SetShaderParameter("transparent_soils", transparent);
@@ -285,13 +353,13 @@ public partial class WorldRender : Node3D
 		}
 	}
 
-	private void SetupComputeShaderData(string path)
+	private void SetupComputeShaderData(string path, int plantIndex)
 	{
 		var voxelData = VoxelData.LoadStruct(path);
 		byte[] voxelByte = MemoryMarshal.AsBytes(voxelData.AsSpan()).ToArray();
 		_voxelData = _rd.StorageBufferCreate((uint)voxelByte.Length, voxelByte);
 		
-		byte[] plantIndexByte = BitConverter.GetBytes((uint)0);
+		byte[] plantIndexByte = BitConverter.GetBytes((uint)plantIndex);
 		_plantIndex = _rd.StorageBufferCreate((uint) plantIndexByte.Length, plantIndexByte);
 	}
 	
@@ -360,7 +428,7 @@ public partial class WorldRender : Node3D
 		_material.SetShaderParameter("color_palette", texture);
 	}
 
-	private void SetupPingPongBuffers()
+	private void SetupPingPongBuffers(ushort[] initialData)
 	{
 		var fmt = new RDTextureFormat {
 			Width = (uint)_gridWidth,
@@ -374,10 +442,6 @@ public partial class WorldRender : Node3D
 			TextureType = RenderingDevice.TextureType.Type3D
 		};
 		var view = new RDTextureView();
-
-		// Generate World
-		Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
-		var initialData = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterPercentage);
 		
 		byte[] initialBytes = new byte[VoxelCount * 8];
 		Buffer.BlockCopy(initialData, 0, initialBytes, 0, initialBytes.Length);
@@ -553,29 +617,60 @@ public partial class WorldRender : Node3D
     {
         if (what == NotificationPredelete && _rd != null)
         {
-            if (_texA.IsValid)
-            {
-                _displayTexA.TextureRdRid = new Rid();
-                _rd.FreeRid(_texA);
-            }
-            if (_texB.IsValid)
-            {
-                _displayTexB.TextureRdRid = new Rid();
-                _rd.FreeRid(_texB);
-            }
-            if (_highlightTex.IsValid)
-            {
-                _displayHighlightTex.TextureRdRid = new Rid();
-                _rd.FreeRid(_highlightTex);
-            }
-            
-            if (_voxelData.IsValid) _rd.FreeRid(_voxelData);
-            if (_plantIndex.IsValid) _rd.FreeRid(_plantIndex);
-            if (_analysisVoxelCount.IsValid) _rd.FreeRid(_analysisVoxelCount);
-            
-            if (_shader.IsValid) _rd.FreeRid(_shader);
-            if (_interactionShader.IsValid) _rd.FreeRid(_interactionShader);
-            if (_analysisShader.IsValid) _rd.FreeRid(_analysisShader);
+            CleanupGpuResources();
+        }
+    }
+    
+    private void CleanupGpuResources()
+    {
+        if (_rd == null)
+            return;
+
+        if (_displayTexA != null) 
+        {
+            _displayTexA.TextureRdRid = new Rid();
+            _displayTexA = null;
+        }
+        if (_displayTexB != null)
+        {
+            _displayTexB.TextureRdRid = new Rid();
+            _displayTexB = null;
+        }
+        if (_displayHighlightTex != null)
+        {
+            _displayHighlightTex.TextureRdRid = new Rid();
+            _displayHighlightTex = null;
+        }
+
+        FreeIfValid(ref _uniformSetAtoB);
+        FreeIfValid(ref _uniformSetBtoA);
+        FreeIfValid(ref _interactUniformSetA);
+        FreeIfValid(ref _interactUniformSetB);
+        FreeIfValid(ref _analysisUniformSetA);
+
+        FreeIfValid(ref _pipeline);
+        FreeIfValid(ref _interactionPipeline);
+        FreeIfValid(ref _analysisPipeline);
+
+        FreeIfValid(ref _shader);
+        FreeIfValid(ref _interactionShader);
+        FreeIfValid(ref _analysisShader);
+
+        FreeIfValid(ref _texA);
+        FreeIfValid(ref _texB);
+        FreeIfValid(ref _highlightTex);
+
+        FreeIfValid(ref _voxelData);
+        FreeIfValid(ref _plantIndex);
+        FreeIfValid(ref _analysisVoxelCount);
+    }
+
+    private void FreeIfValid(ref Rid rid)
+    {
+        if (rid.IsValid)
+        {
+            _rd.FreeRid(rid);
+            rid = new Rid();
         }
     }
 
