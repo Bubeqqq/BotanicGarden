@@ -22,6 +22,17 @@ bool is_solid(int state) {
     return true;
 }
 
+uint pcg_hash(uint seed) {
+    uint state = seed * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+float rand_fast(uvec3 pos, uint frame_seed) {
+    uint seed = pos.x * 1664525u + pos.y * 1013904223u + pos.z * 374761393u + frame_seed * 2246822519u;
+    return float(pcg_hash(seed)) * (1.0 / 4294967295.0);
+}
+
 void vertex() {
     mat4 inverse_pos = inverse(MODEL_MATRIX);
 
@@ -134,8 +145,14 @@ void fragment() {
             break;
         }
 
+
         ivec3 global_voxel = chunk_global_origin + map_pos;
+        
+        float r = rand_fast(uvec3(global_voxel.rgb), 1u) / 30.0;
+        
         ivec4 voxel = texelFetch(image, global_voxel, 0);
+        
+        
         int state = voxel.r;
         int g_factor = voxel.g ;
         
@@ -164,7 +181,7 @@ void fragment() {
                     color.rgb = mix(color.rgb, vec3(1.0, 1.0, 0.5), 0.35);
                 }
                 
-                actual_color = add_colors(actual_color, color);
+                actual_color = add_colors(actual_color, color + vec4(r, r, r, 0));
                 
                 if (actual_color.a >= 0.995) {
                     actual_color.a = 1.0;
