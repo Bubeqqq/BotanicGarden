@@ -28,8 +28,8 @@ public partial class WorldRender : Node3D
 	
 	//  -World size
 	private const int _chunkWidth = 32, _chunkDepth = 32, _chunkHeight = 32;
-	private const int _gridWidth = 256, _gridDepth = 256, _gridHeight = 128;
-	private const int _minTerrainHeight = 10, _maxTerrainHeight = 45;
+	private int _gridWidth = 256, _gridDepth = 256, _gridHeight = 128;
+	private int _minTerrainHeight = 10, _maxTerrainHeight = 45;
 	private const float _waterPercentage = 0.4f;
 	
 	//  -GPU
@@ -121,7 +121,7 @@ public partial class WorldRender : Node3D
         SetBackground(new Color(0.1f, 0.15f, 0.25f));
         AddLight();
         
-        GenerateNewSimulation();
+        GenerateNewSimulation(256, 256, 128, 10, 45);
         //LoadSimulationFromFile("/home/blazej/Desktop/saves");
 	}
 
@@ -132,6 +132,12 @@ public partial class WorldRender : Node3D
         
         byte[] rawBytesOptions = File.ReadAllBytes(path + "/options.conf");
         ReadOnlySpan<int> options = MemoryMarshal.Cast<byte, int>(rawBytesOptions);
+        
+         _gridWidth = options[1];
+         _gridHeight = options[2];
+         _gridDepth = options[3];
+         _minTerrainHeight = options[4];
+         _maxTerrainHeight = options[5];
 
         StartSimulation(voxels.ToArray(), options.ToArray());
     }
@@ -144,8 +150,15 @@ public partial class WorldRender : Node3D
         _rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
     }
 
-    public void GenerateNewSimulation()
-    {
+    public void GenerateNewSimulation(int gridWidth, int gridDepth, int gridHeight, int minTerrainHeight, int maxTerrainHeight)
+    { 
+        _gridDepth = gridDepth;
+        _gridHeight = gridHeight;
+        _gridWidth = gridWidth;
+
+        _minTerrainHeight = minTerrainHeight;
+        _maxTerrainHeight = maxTerrainHeight;
+        
         Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
         var voxels = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterPercentage);
         
@@ -194,12 +207,27 @@ public partial class WorldRender : Node3D
     
     private void OnSaveOptions(byte[] rawBytes)
     {
-        File.WriteAllBytes(_simulationSavePath + "/options.conf", rawBytes);
+        ReadOnlySpan<int> plantIndex = MemoryMarshal.Cast<byte, int>(rawBytes);
+        var options = new int[6];
+
+        options[0] = plantIndex[0];
+        options[1] = _gridWidth;
+        options[2] = _gridHeight;
+        options[3] = _gridDepth;
+        options[4] = _minTerrainHeight;
+        options[5] = _maxTerrainHeight;
+
+        byte[] bytes = MemoryMarshal.AsBytes(options.AsSpan()).ToArray();
+        
+        
+        File.WriteAllBytes(_simulationSavePath + "/options.conf", bytes);
     }
     
     public void SetTransparentSoil(bool transparent)
     {
         _material.SetShaderParameter("transparent_soils", transparent);
+        //SaveSimulationToFile("/home/blazej/Desktop/saves");
+        //LoadSimulationFromFile("/home/blazej/Desktop/saves");
     }
     
     public void SetTerrainVisualisation(bool visualisation)
