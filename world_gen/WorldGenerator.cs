@@ -164,7 +164,7 @@ public static class WorldGenerator
         int terrainHeight = maxTerrainHeight - minTerrainHeight;
         int waterLevel = minTerrainHeight + (int)Math.Floor(terrainHeight * waterPercentage);
         Vector3I regionSize = new(128, 1, 128);
-        int regionCount = (gridSize.X * gridSize.Z) / (regionSize.X * regionSize.Z);
+        double regionCount = 1.0 * (gridSize.X * gridSize.Z) / (regionSize.X * regionSize.Z);
 
         var world = new ushort[VoxelCount * 4];
 
