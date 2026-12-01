@@ -193,78 +193,78 @@ public static class WorldGenerator
         // // Todo: wth do i do with this
         #region Generate Perimeter Fence
 
-        // {
-        //     Vector3I fencePicketSize = new(2, 40, 7);
-        //     int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
-        //     var fencePicketData = new ushort[4 * fencePicketCount];
+        {
+            Vector3I fencePicketSize = new(2, 20, 5);
+            int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
+            var fencePicketData = new ushort[4 * fencePicketCount];
 
-        //     for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+            for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
 
-        //     var fencePicket = new Model(
-        //         new Vector3I(1, 5, 2),
-        //         fencePicketSize,
-        //         fencePicketData
-        //     );
-        //     {
-        //         var startPosition = new Vector2I(3, 8);
-        //         var offset = new Vector2I(0, 32);
-        //         for (int i = 0; i < gridSize.Z/offset.Y; ++i)
-        //         {
-        //             Vector2I xz = startPosition + offset * i;
-        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-        //             GD.PrintS(position);
-        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-        //         }
-        //     }
-        //     {
-        //         var startPosition = new Vector2I(gridSize.X - 3, 8);
-        //         var offset = new Vector2I(0, 32);
-        //         for (int i = 0; i < gridSize.Z/offset.Y; ++i)
-        //         {
-        //             Vector2I xz = startPosition + offset * i;
-        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-        //             GD.PrintS(position);
-        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-        //         }
-        //     }
-        // }
+            var fencePicket = new Model(
+                new Vector3I(1, 5, 2),
+                fencePicketSize,
+                fencePicketData
+            );
+            {
+                var startPosition = new Vector2I(3, 8);
+                var offset = new Vector2I(0, 7);
+                for (int i = 0; i < gridSize.Z/offset.Y; ++i)
+                {
+                    Vector2I xz = startPosition + offset * i;
+                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+                    GD.PrintS(position);
+                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+                }
+            }
+            {
+                var startPosition = new Vector2I(gridSize.X - 3, 8);
+                var offset = new Vector2I(0, 7);
+                for (int i = 0; i < gridSize.Z/offset.Y; ++i)
+                {
+                    Vector2I xz = startPosition + offset * i;
+                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+                    GD.PrintS(position);
+                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+                }
+            }
+        }
 
-        // {
-        //     Vector3I fencePicketSize = new(7, 40, 3);
-        //     int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
-        //     var fencePicketData = new ushort[4 * fencePicketCount];
+        {
+            Vector3I fencePicketSize = new(5, 20, 2);
+            int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
+            var fencePicketData = new ushort[4 * fencePicketCount];
 
-        //     for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+            for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
 
-        //     var fencePicket = new Model(
-        //         new Vector3I(1, 5, 2),
-        //         fencePicketSize,
-        //         fencePicketData
-        //     );
+            var fencePicket = new Model(
+                new Vector3I(1, 5, 2),
+                fencePicketSize,
+                fencePicketData
+            );
 
-        //     {
-        //         var startPosition = new Vector2I(8, 3);
-        //         var offset = new Vector2I(32, 0);
-        //         for (int i = 0; i < gridSize.X/offset.X; ++i)
-        //         {
-        //             Vector2I xz = startPosition + offset * i;
-        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-        //             GD.PrintS(position);
-        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-        //         }
-        //     }
-        //     {
-        //         var startPosition = new Vector2I(8, gridSize.X - 3);
-        //         var offset = new Vector2I(32, 0);
-        //         for (int i = 0; i < gridSize.X/offset.X; ++i)
-        //         {
-        //             Vector2I xz = startPosition + offset * i;
-        //             var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-        //             GD.PrintS(position);
-        //             PasteModel(world, gridSize, position, fencePicket, [AIR_IDX, WATER_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-        //         }
-        //     }
-        // }
+            {
+                var startPosition = new Vector2I(8, 3);
+                var offset = new Vector2I(7, 0);
+                for (int i = 0; i < gridSize.X/offset.X; ++i)
+                {
+                    Vector2I xz = startPosition + offset * i;
+                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+                    GD.PrintS(position);
+                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+                }
+            }
+            {
+                var startPosition = new Vector2I(8, gridSize.X - 3);
+                var offset = new Vector2I(7, 0);
+                for (int i = 0; i < gridSize.X/offset.X; ++i)
+                {
+                    Vector2I xz = startPosition + offset * i;
+                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
+                    GD.PrintS(position);
+                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+                }
+            }
+        }
 
         #endregion
 
