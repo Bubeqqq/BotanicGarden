@@ -7,7 +7,18 @@
 [ext_resource type="Script" uid="uid://hioeabmt7nqg" path="res://analysis/PopulationChart.cs" id="5_3bcky"]
 [ext_resource type="Script" uid="uid://caq52081cvnew" path="res://analysis/MaturityHistogram.cs" id="6_of0dj"]
 
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_14pdg"]
+sky_top_color = Color(0.5294118, 0.80784315, 0.92156863, 1)
+
+[sub_resource type="Sky" id="Sky_ruhmc"]
+sky_material = SubResource("ProceduralSkyMaterial_14pdg")
+
+[sub_resource type="Environment" id="Environment_qgop2"]
+background_mode = 2
+sky = SubResource("Sky_ruhmc")
+
 [node name="World" type="Node3D" unique_id=1069929063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5194893, 0)
 script = ExtResource("1_nsnmm")
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=1958936380 node_paths=PackedStringArray("SelectedBlockColor", "SelectedBlockLabel", "worldRender", "RadiusLabel", "DensityLabel")]
@@ -148,3 +159,6 @@ script = ExtResource("5_3bcky")
 custom_minimum_size = Vector2(600, 180)
 layout_mode = 2
 script = ExtResource("6_of0dj")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=931127614]
+environment = SubResource("Environment_qgop2")
