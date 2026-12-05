@@ -16,6 +16,8 @@ uvec4 calculate_falling_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed){
     // read s1 of this voxel
     uvec4 rawInput = dataArray[neighbors[1][1][1].r].packedData;
     uint s1 = bitfieldExtract(rawInput.x, 16, 16);
+
+    if (s1 <= 0) return current_value;
     
     // convert aux falling direction to target block coords
     ivec3 target_block_coords = get_dir(seed) + ivec3(1,1,1);
@@ -30,7 +32,7 @@ uvec4 calculate_falling_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed){
     uint type_target = (target.r >> 11u) & 0x1Fu;
 
     // if target is an air block and block above is not a falling block -> fall
-    if (type_target == 0 && type_above_target != 4u) return uvec4(0,0,0,0); // Air
+    if (target.r == 0 && type_above_target != 4u) return uvec4(0,0,0,0); // Air
 
     return current_value;
 }

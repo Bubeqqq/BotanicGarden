@@ -175,17 +175,17 @@ uvec4 check_falling_blocks(uvec4[3][3][3] neighbors, uint seed) {
     uint type_src_block = (src_block.r >> 11u) & 0x1Fu;
 
     uvec4 below_src_block = neighbors[src_block_coords.x][src_block_coords.y-1][src_block_coords.z];
-    uint type_below_src_block = (src_block.r >> 11u) & 0x1Fu;
+    uint type_below_src_block = (below_src_block.r >> 11u) & 0x1Fu;
 
     // if src block is not a falling block or block below it is an air block
-    if (type_src_block != 4u || type_below_src_block == 0u) return current_value;
+    if (type_src_block != 4u || below_src_block.r == 0u) return current_value;
 
     // read s1 of the src block voxel
     uvec4 rawInput = dataArray[src_block.r].packedData;
     uint s1 = bitfieldExtract(rawInput.x, 16, 16);
 
     if (s1 <= 0) return current_value;
-    if (s1 <= 1 && src_block.y <= 1) return current_value;
+    if (s1 <= 1 && src_block_coords.y <= 1) return current_value;
 
     return src_block;
 }
