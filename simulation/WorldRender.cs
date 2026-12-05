@@ -55,6 +55,8 @@ public partial class WorldRender : Node3D
 	private Texture3Drd _displayTexA;
 	private Texture3Drd _displayTexB;
 	private ShaderMaterial _material;
+	private Shader _defaultShader;
+	private Shader _rtxShader;
 	
 	// Compute Shader
 	
@@ -115,11 +117,20 @@ public partial class WorldRender : Node3D
       *  Options file
       *     [0] = next plant index
       */
-	
+     
+  
+     // Sky
+     [Export] public WorldEnvironment WorldEnv;
+     private Shader _skyShader;
+     private Shader _skyShaderRTX;
+     
 	public override void _Ready()
 	{
-        SetBackground(new Color(0.1f, 0.15f, 0.25f));
-        AddLight();
+        //SetBackground(new Color(0.1f, 0.15f, 0.25f));
+        //AddLight();
+        
+        _skyShader = GD.Load<Shader>("res://simulation/sky_shader/simple_sky_shader.gdshader");
+        _skyShaderRTX = GD.Load<Shader>("res://simulation/sky_shader/sky_shader.gdshader");
         
         GenerateNewSimulation(256, 256, 128, 10, 45);
         //LoadSimulationFromFile("/home/blazej/Desktop/saves");
@@ -181,7 +192,7 @@ public partial class WorldRender : Node3D
 		
         _rd = RenderingServer.GetRenderingDevice();
 		
-        SetupMaterial();
+        SetupMaterial("res://simulation/render/dda_render.gdshader", "res://simulation/render/dda_render_rtx_on.gdshader");
         ApplyColorsAs2DTexture();
         SetupChunks();
         
@@ -226,8 +237,30 @@ public partial class WorldRender : Node3D
     public void SetTransparentSoil(bool transparent)
     {
         _material.SetShaderParameter("transparent_soils", transparent);
-        //SaveSimulationToFile("/home/blazej/Desktop/saves");
-        //LoadSimulationFromFile("/home/blazej/Desktop/saves");
+    }
+
+    public void SetRTX(bool rtx)
+    {
+        if (rtx)
+        {
+            _material.Shader = _rtxShader;
+            
+            if (WorldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
+            {
+                skyMat.Shader = _skyShaderRTX;
+            }
+        }
+        else
+        {
+            _material.Shader = _defaultShader;
+            //SetBackground(new Color(0.1f, 0.15f, 0.25f));
+            //AddLight();
+            
+            if (WorldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
+            {
+                skyMat.Shader = _skyShader;
+            }
+        }
     }
     
     public void SetTerrainVisualisation(bool visualisation)
@@ -323,7 +356,7 @@ public partial class WorldRender : Node3D
 		AddChild(environment);
 	}
 
-	private void SetupMaterial()
+	private void SetupMaterial(string path, string rtxPath)
 	{
 		/*_material = new ShaderMaterial();
 		_material.Shader = GD.Load<Shader>("res://legacy/render/voxel_material.gdshader");
@@ -335,8 +368,11 @@ public partial class WorldRender : Node3D
 		_material.SetShaderParameter("chunk_spacing", _chunkSpacing);
 		_material.SetShaderParameter("chunk_size", new Vector3I(_chunkWidth, _chunkHeight, _chunkDepth));*/
 		
+        _defaultShader = GD.Load<Shader>(path);
+        _rtxShader = GD.Load<Shader>(rtxPath);
+        
 		_material = new ShaderMaterial();
-		_material.Shader = GD.Load<Shader>("res://simulation/render/dda_render.gdshader");
+		_material.Shader = _defaultShader;
 		_material.SetShaderParameter("grid_size", new Vector3I(_chunkWidth, _chunkHeight, _chunkDepth));
 		_material.SetShaderParameter("box_size", new Vector3(_chunkWidth, _chunkHeight, _chunkDepth) * _voxelSize);
 	}

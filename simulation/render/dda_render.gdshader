@@ -18,7 +18,7 @@ bool is_solid(int state) {
     if (state <= 1) {
         return false;
     }
-    
+
     return true;
 }
 
@@ -38,7 +38,7 @@ void vertex() {
 
     vec3 cam_world = INV_VIEW_MATRIX[3].xyz;
     vec3 local_camera = (inverse_pos * vec4(cam_world, 1.0)).xyz;
-    
+
     local_camera_pos = (local_camera / box_size + 0.5) * vec3(grid_size);
     local_vertex_pos = (VERTEX / box_size + 0.5) * vec3(grid_size);
 
@@ -101,13 +101,10 @@ vec3 hsv2rgb(vec3 c) {
 
 vec3 high_contrast_color(uint idx) {
     const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
-    
     float hue = fract(float(idx) * GOLDEN_RATIO_CONJUGATE);
-    
     float parity = float(idx & 1u);
     float sat = mix(0.85, 1.0, 1.0 - parity * 0.5);
     float val = mix(1.0, 0.78, parity);
-
     return hsv2rgb(vec3(hue, sat, val));
 }
 
@@ -128,7 +125,7 @@ void fragment() {
     vec3 delta_dist = abs(inv_dir);
     ivec3 ray_step = ivec3(sign(ray_dir));
     vec3 side_dist = (sign(ray_dir) * (vec3(map_pos) - current_pos) + (sign(ray_dir) * 0.5) + 0.5) * delta_dist;
-    
+
     vec3 mask = vec3(0.0, 1.0, 0.0);
     if (hit.x > 0.0) {
         vec3 t0 = (vec3(0.0) - local_camera_pos) * inv_dir;
@@ -147,42 +144,41 @@ void fragment() {
 
 
         ivec3 global_voxel = chunk_global_origin + map_pos;
-        
+
         float r = rand_fast(uvec3(global_voxel.rgb), 1u) / 3.0;
-        
+
         ivec4 voxel = texelFetch(image, global_voxel, 0);
-        
-        
+
         int state = voxel.r;
         int g_factor = voxel.g ;
-        
+
         if (is_solid(state)) {
             int x = state % 256;
             int y = state / 256;
             vec4 color = texelFetch(color_palette, ivec2(x, y), 0);
             int type = (state >> 11) & 0x1F;
-            
+
             if(type == 3){ // Toogle for transparent soils
                 if(transparent_soils){
                     color.a = 0.01;
                 }
-                
+
                 //Change color for plant territories
                 if(g_factor > 1 && show_territories){
                     color = vec4(high_contrast_color(uint(g_factor)), color.a);
                 }
             }
-            
+
             if (color.a > 0.0) {
                 float shade = mask.x * 0.8 + mask.y * 1.0 + mask.z * 0.6;
                 color.rgb *= shade;
-                
+
                 if (check_highlight(global_voxel, hl)) {
                     color.rgb = mix(color.rgb, vec3(1.0, 1.0, 0.5), 0.35);
                 }
-                
+
                 actual_color = add_colors(actual_color, color * (1.0 + vec4(r, r, r, 0.0)));
-                
+
                 if (actual_color.a >= 0.995) {
                     actual_color.a = 1.0;
                     break;
@@ -198,7 +194,7 @@ void fragment() {
     if (actual_color.a <= 0.001) {
         discard;
     }
-    
+
     ALBEDO = actual_color.rgb / actual_color.a;
     ALPHA = actual_color.a;
 }

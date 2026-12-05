@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="simulation\render\dda_render.gdshader" />
+    <Content Include="simulation\render\dda_render_rtx_on.gdshader" />
   </ItemGroup>
 </Project>
