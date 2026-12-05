@@ -28,8 +28,8 @@ shader_type sky;
 // ---------------------------------------------------------------- Gradient --
 group_uniforms gradient;
 
-uniform vec3 zenith_color : source_color = vec3(0.012, 0.188, 0.665);
-uniform vec3 horizon_color : source_color = vec3(0.012, 0.188, 0.665);
+uniform vec3 zenith_color : source_color = vec3(0.031, 0.29, 1);
+uniform vec3 horizon_color : source_color = vec3(0.031, 0.29, 1);
 uniform vec3 ground_color : source_color = vec3(0.0, 0.301, 0.687);
 
 // Vertical gradient transition.

@@ -14,7 +14,7 @@ uniform usampler2D highlight_data;
 group_uniforms lighting;
 uniform vec3 sun_direction = vec3(-0.35, 0.40, -0.85);
 uniform vec3 sun_color : source_color = vec3(0.82, 0.85, 0.88);
-uniform float sun_strength : hint_range(0.0, 2.5) = 1.35;
+uniform float sun_strength : hint_range(0.0, 2.5) = 1.85;
 uniform vec3 ambient_color : source_color = vec3(0.32, 0.36, 0.42);
 uniform float plant_glow : hint_range(0.0, 1.0) = 0.25;
 uniform bool enable_sun_shadows = true;
@@ -259,7 +259,7 @@ void fragment() {
                 }
 
                 vec3 direct_sun = sun_color * (ndotl * sun_strength * shadow + rim * 0.15 * shadow);
-                vec3 lighting = ambient * ao + direct_sun;
+                vec3 lighting = ambient * ao * vec3(1.5) + direct_sun;
 
                 // Random range on colors
                 float r = (rand_fast(uvec3(global_voxel), 1u) - 0.5) * 0.14;
