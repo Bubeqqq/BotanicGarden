@@ -19,6 +19,7 @@ uniform vec3 ambient_color : source_color = vec3(0.32, 0.36, 0.42);
 uniform float plant_glow : hint_range(0.0, 1.0) = 0.25;
 uniform bool enable_sun_shadows = true;
 uniform int shadow_steps : hint_range(8, 64) = 36;
+uniform float water_shadow_absorption : hint_range(0.0, 1.0) = 0.15;
 
 varying vec3 local_camera_pos;
 varying vec3 local_vertex_pos;
@@ -32,10 +33,16 @@ bool out_of_bounds(ivec3 p, ivec3 size) {
     return p.x < 0 || p.y < 0 || p.z < 0 || p.x >= size.x || p.y >= size.y || p.z >= size.z;
 }
 
-bool casts_shadow(int state) {
-    if (!is_solid(state)) return false;
-    if (transparent_soils && (((state >> 11) & 0x1F) == 3)) return false;
-    return true;
+// Voxel alpha for shadows and AO
+float get_shadow_alpha(int state) {
+    if (!is_solid(state)) return 0.0;
+    int type = (state >> 11) & 0x1F;
+    if (transparent_soils && type == 3) return 0.0;
+    return texelFetch(color_palette, ivec2(state % 256, state / 256), 0).a;
+}
+
+bool casts_ao(int state) {
+    return get_shadow_alpha(state) > 0.5;
 }
 
 uint pcg_hash(uint seed) {
@@ -119,7 +126,7 @@ vec3 high_contrast_color(uint idx) {
     return hsv2rgb(vec3(hue, sat, val));
 }
 
-// DDA shadow ray toward the sun
+// DDA shadow ray toward the sun (with absorption for transparent voxels)
 float trace_sun_shadow(vec3 origin, vec3 dir, ivec3 world_size) {
     vec3 safe_dir = vec3(
         abs(dir.x) < 1e-5 ? 1e-5 : dir.x,
@@ -132,19 +139,27 @@ float trace_sun_shadow(vec3 origin, vec3 dir, ivec3 world_size) {
     ivec3 ray_step = ivec3(sign(safe_dir));
     vec3 side_dist = (sign(safe_dir) * (vec3(map_pos) - origin) + (sign(safe_dir) * 0.5) + 0.5) * delta_dist;
 
+    float light = 1.0;
+
     for (int s = 0; s < shadow_steps; s++) {
         if (out_of_bounds(map_pos, world_size)) {
-            return 1.0;
+            return light;
         }
         int st = texelFetch(image, map_pos, 0).r;
-        if (casts_shadow(st)) {
+        float alpha = get_shadow_alpha(st);
+        if (alpha > 0.5) {
             return 0.0;
+        } else if (alpha > 0.0) {
+            light *= (1.0 - alpha * water_shadow_absorption);
+            if (light < 0.05) {
+                return 0.0;
+            }
         }
         vec3 m = step(side_dist.xyz, min(side_dist.yzx, side_dist.zxy));
         side_dist += m * delta_dist;
         map_pos += ivec3(m) * ray_step;
     }
-    return 1.0;
+    return light;
 }
 
 // Approximate ambient occlusion from 4 face neighbors
@@ -159,7 +174,7 @@ float compute_voxel_ao(ivec3 voxel_pos, vec3 normal, ivec3 world_size) {
     for (int k = 0; k < 4; k++) {
         ivec3 p = base + offsets[k];
         if (!out_of_bounds(p, world_size)) {
-            if (casts_shadow(texelFetch(image, p, 0).r)) {
+            if (casts_ao(texelFetch(image, p, 0).r)) {
                 occ += 1.0;
             }
         }
@@ -199,11 +214,14 @@ void fragment() {
 
     ivec3 world_size = textureSize(image, 0);
     vec3 sun_dir = normalize(sun_direction);
-    
+
     uvec4 hl = texelFetch(highlight_data, ivec2(0, 0), 0);
     vec4 actual_color = vec4(0.0);
 
     float dist_from_start = 0.0;
+    bool prev_transparent = false;
+    int prev_type = -1;
+    float last_water_shadow = 1.0;
 
     for (int i = 0; i < 384; i++) {
         if (out_of_bounds(map_pos, grid_size)) {
@@ -212,7 +230,7 @@ void fragment() {
 
         ivec3 global_voxel = chunk_global_origin + map_pos;
         ivec4 voxel = texelFetch(image, global_voxel, 0);
-        
+
         int state = voxel.r;
         int g_factor = voxel.g;
 
@@ -222,44 +240,77 @@ void fragment() {
             vec4 color = texelFetch(color_palette, ivec2(x, y), 0);
             int type = (state >> 11) & 0x1F;
 
-            if (type == 3) { // Toogle for transparent soils
+            if (type == 3) { // Toggle for transparent soils
                 if (transparent_soils) {
                     color.a = 0.01;
                 }
 
-                //Change color for plant territories
+                // Change color for plant territories
                 if (g_factor > 1 && show_territories) {
                     color = vec4(high_contrast_color(uint(g_factor)), color.a);
                 }
             }
 
             if (color.a > 0.0) {
+                bool is_opaque = color.a > 0.5;
+
                 // Distance from camera to ray hit
                 float t_hit = start + 0.001 + dist_from_start;
-                
                 vec3 normal = normalize(-mask * vec3(ray_step));
 
-                // Directional ambient (brighter on top faces)
-                vec3 ambient = ambient_color * mix(0.7, 1.15, normal.y * 0.5 + 0.5);
-
-                // Direct sunlight
-                float ndotl = max(dot(normal, sun_dir), 0.0);
-                float rim = pow(1.0 - max(dot(normal, -ray_dir), 0.0), 3.0) * max(dot(ray_dir, sun_dir) * 0.5 + 0.5, 0.0);
-
-                float shadow = 1.0;
-                float ao = 1.0;
-
-                // ao and shadows
-                if (color.a > 0.5) {
-                    ao = compute_voxel_ao(global_voxel, normal, world_size);
-                    if (enable_sun_shadows && ndotl > 0.01) {
-                        vec3 hit_global = vec3(chunk_global_origin) + local_camera_pos + ray_dir * t_hit;
-                        shadow = trace_sun_shadow(hit_global + normal * 0.02, sun_dir, world_size);
+                // Check if ray is still inside the same transparent medium
+                bool is_same_medium = false;
+                if (!is_opaque) {
+                    if (i == 0 && hit.x > 0.0) {
+                        ivec3 outside_voxel = global_voxel + ivec3(round(normal));
+                        if (!out_of_bounds(outside_voxel, world_size)) {
+                            int out_state = texelFetch(image, outside_voxel, 0).r;
+                            if (is_solid(out_state) && (((out_state >> 11) & 0x1F) == type)) {
+                                is_same_medium = true;
+                            }
+                        }
+                    } else if (prev_transparent && prev_type == type) {
+                        is_same_medium = true;
                     }
                 }
 
-                vec3 direct_sun = sun_color * (ndotl * sun_strength * shadow + rim * 0.15 * shadow);
-                vec3 lighting = ambient * ao * vec3(1.5) + direct_sun;
+                vec3 lighting;
+
+                if (is_same_medium) {
+                    if (i == 0 && enable_sun_shadows) {
+                        vec3 hit_global = vec3(chunk_global_origin) + local_camera_pos + ray_dir * (t_hit + 0.02);
+                        last_water_shadow = trace_sun_shadow(hit_global, sun_dir, world_size);
+                    }
+                    // Smooth volume lighting without internal face seams
+                    lighting = ambient_color * vec3(1.5) + sun_color * (sun_strength * 0.45 * last_water_shadow);
+                } else {
+                    // Directional ambient (brighter on top faces)
+                    vec3 ambient = ambient_color * mix(0.7, 1.15, normal.y * 0.5 + 0.5);
+
+                    // Direct sunlight
+                    float ndotl = max(dot(normal, sun_dir), 0.0);
+                    float rim = pow(1.0 - max(dot(normal, -ray_dir), 0.0), 3.0) * max(dot(ray_dir, sun_dir) * 0.5 + 0.5, 0.0);
+
+                    float shadow = 1.0;
+                    float ao = 1.0;
+
+                    // AO and shadows
+                    if (is_opaque) {
+                        ao = compute_voxel_ao(global_voxel, normal, world_size);
+                        if (enable_sun_shadows && ndotl > 0.01) {
+                            vec3 hit_global = vec3(chunk_global_origin) + local_camera_pos + ray_dir * t_hit;
+                            shadow = trace_sun_shadow(hit_global + normal * 0.02, sun_dir, world_size);
+                        }
+                    } else if (enable_sun_shadows) {
+                        // Shadows cast onto transparent surfaces
+                        vec3 hit_global = vec3(chunk_global_origin) + local_camera_pos + ray_dir * t_hit;
+                        shadow = trace_sun_shadow(hit_global + normal * 0.02, sun_dir, world_size);
+                        last_water_shadow = shadow;
+                    }
+
+                    vec3 direct_sun = sun_color * (ndotl * sun_strength * shadow + rim * 0.15 * shadow);
+                    lighting = ambient * ao * vec3(1.5) + direct_sun;
+                }
 
                 // Random range on colors
                 float r = (rand_fast(uvec3(global_voxel), 1u) - 0.5) * 0.14;
@@ -282,7 +333,16 @@ void fragment() {
                     actual_color.a = 1.0;
                     break;
                 }
+
+                prev_transparent = !is_opaque;
+                prev_type = type;
+            } else {
+                prev_transparent = false;
+                prev_type = -1;
             }
+        } else {
+            prev_transparent = false;
+            prev_type = -1;
         }
 
         mask = step(side_dist.xyz, min(side_dist.yzx, side_dist.zxy));
