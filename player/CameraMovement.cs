@@ -27,6 +27,7 @@ public partial class CameraMovement : CharacterBody3D
     private float _exactRadius;
     private bool _transparentSoils = false;
     private bool _terrainVisualisation = false;
+    private bool _waterLevel = false;
     private bool _rtx = false;
     
     [Signal]
@@ -114,6 +115,12 @@ public partial class CameraMovement : CharacterBody3D
         {
             _transparentSoils = !_transparentSoils;
             worldRender.SetTransparentSoil(_transparentSoils);
+        }
+        
+        if (Input.IsActionJustPressed("Water_Level"))
+        {
+            _waterLevel = !_waterLevel;
+            worldRender.SetVisibleWaterLevel(_waterLevel);
         }
         
         if (Input.IsActionJustPressed("RTX"))

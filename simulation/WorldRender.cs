@@ -238,6 +238,11 @@ public partial class WorldRender : Node3D
     {
         _material.SetShaderParameter("transparent_soils", transparent);
     }
+    
+    public void SetVisibleWaterLevel(bool water)
+    {
+        _material.SetShaderParameter("show_water_levels", water);
+    }
 
     public void SetRTX(bool rtx)
     {

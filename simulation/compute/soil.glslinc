@@ -110,5 +110,9 @@ uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 }
 
 uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+    if(neighbors[1][1][1].a <= 1){
+        neighbors[1][1][1].a = uint(10000 * rand_fast(pos, seed));
+    }
+    
     return check_flower_roots(neighbors, pos, seed);
 }

@@ -10,7 +10,11 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3bcky"]
 shader = ExtResource("7_3bcky")
-shader_parameter/sky_color = Color(0.2, 0.5, 0.9, 1)
+shader_parameter/sky_top_color = Color(0.031, 0.29, 1, 1)
+shader_parameter/sky_horizon_color = Color(0.35, 0.65, 0.95, 1)
+shader_parameter/ground_color = Color(0, 0.301, 0.687, 1)
+shader_parameter/sky_curve = 0.05
+shader_parameter/horizon_offset = -0.15
 
 [sub_resource type="Sky" id="Sky_iwi17"]
 sky_material = SubResource("ShaderMaterial_3bcky")

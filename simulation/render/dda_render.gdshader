@@ -7,6 +7,7 @@ uniform vec3 box_size = vec3(6.4, 6.4, 6.4);
 
 uniform bool transparent_soils = false;
 uniform bool show_territories = false;
+uniform bool show_water_levels = false;
 
 uniform sampler2D color_palette : source_color;
 uniform usampler2D highlight_data;
@@ -150,7 +151,8 @@ void fragment() {
         ivec4 voxel = texelFetch(image, global_voxel, 0);
 
         int state = voxel.r;
-        int g_factor = voxel.g ;
+        int g_factor = voxel.g;
+        int a_factor = voxel.a;
 
         if (is_solid(state)) {
             int x = state % 256;
@@ -166,6 +168,11 @@ void fragment() {
                 //Change color for plant territories
                 if(g_factor > 1 && show_territories){
                     color = vec4(high_contrast_color(uint(g_factor)), color.a);
+                }
+
+                //Change color to show water levels
+                if(a_factor > 1 && show_water_levels){
+                    color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
                 }
             }
 
