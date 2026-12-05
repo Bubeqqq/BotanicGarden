@@ -19,6 +19,7 @@ public static class WorldGenerator
     internal static readonly ushort[] LAND_SEEDS_IDX = [4096, 4101];
     internal static readonly ushort[] WATER_SEEDS_IDX = [];
     internal const ushort IGNORE_IDX = ushort.MaxValue;
+    internal static readonly ushort[] GRASS_SEEDS = [10241, 10242, 10243, 10244];
 
     private static int CoordsToNo(Vector3I coords, Vector3I size)
     {
@@ -361,6 +362,30 @@ public static class WorldGenerator
         
         #endregion
 
+        #region Scatter grass
+
+        // Create flower models
+        Model[] grass = [.. GRASS_SEEDS.Select(
+            SEED_IDX => new Model (
+                new Vector3I(0,1,0),
+                new Vector3I(1,2,1),
+                [IGNORE_IDX,1,1,1, SEED_IDX,1,1,1]
+            )
+        )];
+        
+        const double grassCountPerRegion = 16384;
+
+        if (grass.Length != 0)
+        {
+            double landFlowerCountPerFlowerType = grassCountPerRegion * regionCount / grass.Length;
+            foreach (var landFlower in grass)
+            {
+                int count = ScatterModel(world, gridSize, landFlower, (int)Math.Ceiling(landFlowerCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, AIR_IDX], []);
+            }
+        }
+        
+        #endregion
+        
         return world;
     }
 }

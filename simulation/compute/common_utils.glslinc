@@ -11,6 +11,32 @@ uvec4 check_voxels_on_Y_axis(int y, uint index, uvec4[3][3][3] neighbors){
     return uvec4(0u);
 }
 
+uvec4 check_voxels_on_Y_axis_by_type(int y, uint type, uvec4[3][3][3] neighbors){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(((neighbors[x][y][z].r >> 11u) & 0x1Fu) == type){
+                return neighbors[x][y][z];
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+uvec4 check_voxels_on_Y_axis_by_type_closest(int y, uint type, uvec4[3][3][3] neighbors){
+    if (((neighbors[1][y][1].r >> 11u) & 0x1Fu) == type)
+        return neighbors[1][y][1];
+    if (((neighbors[1][y][0].r >> 11u) & 0x1Fu) == type)
+        return neighbors[1][y][0];
+    if (((neighbors[1][y][2].r >> 11u) & 0x1Fu) == type)
+        return neighbors[1][y][2];
+    if (((neighbors[0][y][1].r >> 11u) & 0x1Fu) == type)
+        return neighbors[0][y][1];
+    if (((neighbors[2][y][1].r >> 11u) & 0x1Fu) == type)
+        return neighbors[2][y][1];
+
+    return uvec4(0u);
+}
+
 uint pcg_hash(uint seed) {
     uint state = seed * 747796405u + 2891336453u;
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
@@ -41,8 +67,6 @@ bool is_only_air_next_to(uvec4[3][3][3] neighbors){
     return false;
 }
 
-// FLOWERS
-
 struct FlowerData {
     uint s0, s1, s2, s3, s4, s5, s6, s7;
 };
@@ -60,6 +84,8 @@ FlowerData get_flower_data(uint index) {
     d.s7 = bitfieldExtract(raw.w, 16, 16);
     return d;
 }
+
+// FLOWERS
 
 uvec4 is_root_nearby(uvec4[3][3][3] neighbors){
     for (int x = 0; x < 3; x++) {

@@ -29,7 +29,16 @@
     "4118": "flower_leaf_4_3",
     "6144": "Dirt_1",
     "8192": "Falling_voxel",
-    "8193": "Water (temporary)"
+    "8193": "Water (temporary)",
+    "10240": "Seed",
+    "10241": "Grass_1",
+    "10242": "Grass_2",
+    "10243": "Grass_3",
+    "10244": "Grass_4",
+    "10245": "Grass_1_not_growable",
+    "10246": "Grass_2_not_growable",
+    "10247": "Grass_3_not_growable",
+    "10248": "Grass_4_not_growable"
   },
   "groups": {
     "Kwiat1": [
@@ -60,6 +69,17 @@
       4116,
       4117,
       4118
+    ],
+    "Grass_1": [
+      10240,
+      10241,
+      10242,
+      10243,
+      10244,
+      10245,
+      10246,
+      10247,
+      10248
     ]
   },
   "type_names": {
@@ -68,7 +88,7 @@
     "2": "Flowers",
     "3": "Soils",
     "4": "Falling_Blocks",
-    "5": "",
+    "5": "Grass",
     "6": "",
     "7": "",
     "8": "",

@@ -1,0 +1,35 @@
+
+bool is_grass_on_top(uvec4[3][3][3] neighbors){
+    return (
+        ((neighbors[1][2][1].r >> 11u) & 0x1Fu) == 5 ||
+        ((neighbors[1][2][0].r >> 11u) & 0x1Fu) == 5 ||
+        ((neighbors[1][2][2].r >> 11u) & 0x1Fu) == 5 ||
+        ((neighbors[0][2][1].r >> 11u) & 0x1Fu) == 5 ||
+        ((neighbors[2][2][1].r >> 11u) & 0x1Fu) == 5
+    );
+    
+}
+
+uvec4 calculate_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+    uvec4 current_value = neighbors[1][1][1];
+    
+    if(is_grass_on_top(neighbors)){
+        FlowerData data = get_flower_data(current_value.r);
+
+        if(data.s0 >= 1 && data.s0 <= 4){
+            return uvec4(data.s2, current_value.g, current_value.b, current_value.a);
+        }
+    }
+
+    float r = rand_fast(pos, seed);
+    
+    if(r < float(current_value.g) * 0.05 || current_value.g >= 2){
+        FlowerData data = get_flower_data(current_value.r);
+
+        if(data.s0 >= 1 && data.s0 <= 4){
+            return uvec4(data.s2, current_value.g, current_value.b, current_value.a);
+        }
+    }
+    
+    return current_value;
+}

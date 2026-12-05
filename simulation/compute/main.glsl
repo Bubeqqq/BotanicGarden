@@ -30,6 +30,7 @@ layout(push_constant, std430) uniform Params {
 #include "res://simulation/compute/flower.glslinc"
 #include "res://simulation/compute/soil.glslinc"
 #include "res://simulation/compute/falling_blocks.glslinc"
+#include "res://simulation/compute/grass.glslinc"
 
 uvec4 get_voxel(ivec3 pos, ivec3 grid_size) {
 	if (pos.x < 0 || pos.x >= grid_size.x ||
@@ -85,6 +86,8 @@ void main() {
         new_value = calculate_soil(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 4){ // Falling Blocks
         new_value = calculate_falling_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+    }else if(type == 5){ // Grass
+        new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }
 
     imageStore(output_img, position, new_value);
