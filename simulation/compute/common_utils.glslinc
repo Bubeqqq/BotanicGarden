@@ -227,10 +227,22 @@ bool has_extended_sideways(uvec4[3][3][3] neighbors, uint current_spread) {
 
 // Falling blocks
 
-ivec2 get_diagonal_dir(uint seed) {
-    uint dir = seed & 3u;
-    if (dir == 0u) return ivec2(1, 0);
-    if (dir == 1u) return ivec2(-1, 0);
-    if (dir == 2u) return ivec2(0, 1);
-    return ivec2(0, -1);
+ivec3 get_dir(uint rand) {
+    uint dir = rand & (8u - 1u);
+    if (dir ==  0u) return ivec3(-1, -1,  0);
+    if (dir ==  1u) return ivec3( 1, -1,  0);
+    if (dir ==  2u) return ivec3( 0, -1, -1);
+    if (dir ==  3u) return ivec3( 0, -1,  1);
+
+    if (dir ==  4u) return ivec3(-1,  0,  0);
+    if (dir ==  5u) return ivec3( 1,  0,  0);
+    if (dir ==  6u) return ivec3( 0,  0, -1);
+    if (dir ==  7u) return ivec3( 0,  0,  1);
+
+    // if (dir ==  8u) return ivec3(-1,  0, -1);
+    // if (dir ==  9u) return ivec3(-1,  0,  1);
+    // if (dir == 10u) return ivec3( 1,  0, -1);
+    // if (dir == 11u) return ivec3( 1,  0,  1);
+
+    return ivec3(-1, -1, 0);
 }

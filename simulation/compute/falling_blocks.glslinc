@@ -3,31 +3,34 @@
 Falling blocks (type 4). Field meanings: res://voxel_data/schemas/type_4_falling_blocks.json
 (read by the block editor; update it when changing the rules here or in air.glslinc).
 
-s1 -> Can fall to sides (0 - only down, 1 - down and to the sides)
+s1 -> Can fall to sides (0 - only down, 1 - down and down to the sides, 2 - down, down to the sides, and to the sides)
 
 */
 
 uvec4 calculate_falling_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed){
-    uvec4 new_value = neighbors[1][1][1];
+    uvec4 current_value = neighbors[1][1][1];
 
-    if (neighbors[1][0][1].r == 0) {
-        new_value.r = 0;
-    } else {
-        uvec4 rawInput = dataArray[neighbors[1][1][1].r].packedData;
-        uint s1 = bitfieldExtract(rawInput.x, 16, 16);
+    // if block underneath is air -> fall
+    if (neighbors[1][0][1].r == 0) return uvec4(0,0,0,0); // Air
 
-        if (s1 != 0) {
-            ivec2 dir = get_diagonal_dir(seed);
-            int dx = 1 + dir.x;
-            int dz = 1 + dir.y;
+    // read s1 of this voxel
+    uvec4 rawInput = dataArray[neighbors[1][1][1].r].packedData;
+    uint s1 = bitfieldExtract(rawInput.x, 16, 16);
+    
+    // convert aux falling direction to target block coords
+    ivec3 target_block_coords = get_dir(seed) + ivec3(1,1,1);
 
-            uint type_above_target = (neighbors[dx][1][dz].r >> 11u) & 0x1Fu;
+    // quit if currently considering going horizontaly and s1 <= 1
+    if (s1 <= 1 && target_block_coords.y >= 1) return current_value;
 
-            if (neighbors[dx][0][dz].r == 0 && type_above_target != 4u) {
-                new_value.r = 0;
-            }
-        }
-    }
+    uvec4 target = neighbors[target_block_coords.x][target_block_coords.y][target_block_coords.z];
+    uvec4 above_target = neighbors[target_block_coords.x][target_block_coords.y + 1][target_block_coords.z];
 
-    return new_value;
+    uint type_above_target = (above_target.r >> 11u) & 0x1Fu;
+    uint type_target = (target.r >> 11u) & 0x1Fu;
+
+    // if target is an air block and block above is not a falling block -> fall
+    if (type_target == 0 && type_above_target != 4u) return uvec4(0,0,0,0); // Air
+
+    return current_value;
 }

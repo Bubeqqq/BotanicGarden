@@ -159,34 +159,38 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     return new_value;
 }
 
-uvec4 check_falling_blocks(uvec4[3][3][3] neighbors, uint seed){
-    uvec4 new_value = neighbors[1][1][1];
+uvec4 check_falling_blocks(uvec4[3][3][3] neighbors, uint seed) {
+    uvec4 current_value = neighbors[1][1][1];
 
     uint type_above = (neighbors[1][2][1].r >> 11u) & 0x1Fu;
-    if (type_above == 4u) {
-        return neighbors[1][2][1];
-    }
 
-    ivec2 dir = get_diagonal_dir(seed);
-    int src_x = 1 - dir.x;
-    int src_z = 1 - dir.y;
+    // if block above a falling block -> let it fall
+    if (type_above == 4u) return neighbors[1][2][1];
 
-    uvec4 diag_block = neighbors[src_x][2][src_z];
-    uint type_diag = (diag_block.r >> 11u) & 0x1Fu;
+    // convert aux falling direction to src block coords
+    ivec3 dir = get_dir(seed) + ivec3(1,1,1);
+    ivec3 src_block_coords = ivec3(2,2,2) - dir;
 
-    if (type_diag == 4u && neighbors[src_x][1][src_z].r != 0u) {
-        uvec4 rawInput = dataArray[diag_block.r].packedData;
-        uint s1 = bitfieldExtract(rawInput.x, 16, 16);
+    uvec4 src_block = neighbors[src_block_coords.x][src_block_coords.y][src_block_coords.z];
+    uint type_src_block = (src_block.r >> 11u) & 0x1Fu;
 
-        if (s1 != 0u) {
-            new_value = diag_block;
-        }
-    }
+    uvec4 below_src_block = neighbors[src_block_coords.x][src_block_coords.y-1][src_block_coords.z];
+    uint type_below_src_block = (src_block.r >> 11u) & 0x1Fu;
 
-    return new_value;
+    // if src block is not a falling block or block below it is an air block
+    if (type_src_block != 4u || type_below_src_block == 0u) return current_value;
+
+    // read s1 of the src block voxel
+    uvec4 rawInput = dataArray[src_block.r].packedData;
+    uint s1 = bitfieldExtract(rawInput.x, 16, 16);
+
+    if (s1 <= 0) return current_value;
+    if (s1 <= 1 && src_block.y <= 1) return current_value;
+
+    return src_block;
 }
 
-uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed){
+uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     uvec4 new_value = neighbors[1][1][1];
 
     new_value = check_falling_blocks(neighbors, seed);
