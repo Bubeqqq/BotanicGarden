@@ -1,0 +1,300 @@
+shader_type spatial;
+render_mode unshaded, cull_front;
+
+uniform isampler3D image : filter_nearest, repeat_disable;
+uniform ivec3 grid_size = ivec3(32, 32, 32);
+uniform vec3 box_size = vec3(3.2, 3.2, 3.2);
+
+uniform bool transparent_soils = false;
+uniform bool show_territories = false;
+
+uniform sampler2D color_palette : source_color;
+uniform usampler2D highlight_data;
+
+group_uniforms lighting;
+uniform vec3 sun_direction = vec3(-0.35, 0.40, -0.85);
+uniform vec3 sun_color : source_color = vec3(0.82, 0.85, 0.88);
+uniform float sun_strength : hint_range(0.0, 2.5) = 1.35;
+uniform vec3 ambient_color : source_color = vec3(0.32, 0.36, 0.42);
+uniform float plant_glow : hint_range(0.0, 1.0) = 0.25;
+uniform bool enable_sun_shadows = true;
+uniform int shadow_steps : hint_range(8, 64) = 36;
+
+varying vec3 local_camera_pos;
+varying vec3 local_vertex_pos;
+varying flat ivec3 chunk_global_origin;
+
+bool is_solid(int state) {
+    return state > 1;
+}
+
+bool out_of_bounds(ivec3 p, ivec3 size) {
+    return p.x < 0 || p.y < 0 || p.z < 0 || p.x >= size.x || p.y >= size.y || p.z >= size.z;
+}
+
+bool casts_shadow(int state) {
+    if (!is_solid(state)) return false;
+    if (transparent_soils && (((state >> 11) & 0x1F) == 3)) return false;
+    return true;
+}
+
+uint pcg_hash(uint seed) {
+    uint state = seed * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+float rand_fast(uvec3 pos, uint frame_seed) {
+    uint seed = pos.x * 1664525u + pos.y * 1013904223u + pos.z * 374761393u + frame_seed * 2246822519u;
+    return float(pcg_hash(seed)) * (1.0 / 4294967295.0);
+}
+
+void vertex() {
+    mat4 inverse_pos = inverse(MODEL_MATRIX);
+    vec3 cam_world = INV_VIEW_MATRIX[3].xyz;
+    vec3 local_camera = (inverse_pos * vec4(cam_world, 1.0)).xyz;
+
+    local_camera_pos = (local_camera / box_size + 0.5) * vec3(grid_size);
+    local_vertex_pos = (VERTEX / box_size + 0.5) * vec3(grid_size);
+
+    vec3 world_pos = MODEL_MATRIX[3].xyz;
+    vec3 chunk_corner = world_pos - (box_size / 2.0);
+    chunk_global_origin = ivec3(round(chunk_corner / box_size)) * grid_size;
+}
+
+// Slab Method
+vec2 intersect_box(vec3 orig, vec3 inv_dir, vec3 b_min, vec3 b_max) {
+    vec3 t0 = (b_min - orig) * inv_dir;
+    vec3 t1 = (b_max - orig) * inv_dir;
+    vec3 tmin = min(t0, t1);
+    vec3 tmax = max(t0, t1);
+    float near = max(max(tmin.x, tmin.y), tmin.z);
+    float far = min(min(tmax.x, tmax.y), tmax.z);
+    return vec2(near, far);
+}
+
+bool check_highlight(ivec3 voxel_pos, uvec4 hl) {
+    if (hl.w == 0u) return false;
+    ivec3 center = ivec3(hl.xyz);
+    int r = int(hl.w) - 1;
+    int dx = voxel_pos.x - center.x;
+    int dz = voxel_pos.z - center.z;
+    int dy = abs(voxel_pos.y - center.y);
+
+    if (dy <= r + 2) {
+        int dist_sq = dx * dx + dz * dz;
+        int r_sq = r * r;
+        if (dist_sq <= r_sq) {
+            bool is_center = (dist_sq == 0);
+            bool is_border =
+            ((dx + 1) * (dx + 1) + dz * dz > r_sq) ||
+                    ((dx - 1) * (dx - 1) + dz * dz > r_sq) ||
+                    (dx * dx + (dz + 1) * (dz + 1) > r_sq) ||
+                    (dx * dx + (dz - 1) * (dz - 1) > r_sq);
+            return is_center || is_border;
+        }
+    }
+    return false;
+}
+
+vec4 add_colors(vec4 accum, vec4 src) {
+    float weight = src.a * (1.0 - accum.a);
+    accum.rgb += src.rgb * weight;
+    accum.a += weight;
+    return accum;
+}
+
+vec3 hsv2rgb(vec3 c) {
+    vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+    vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+
+vec3 high_contrast_color(uint idx) {
+    const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+    float hue = fract(float(idx) * GOLDEN_RATIO_CONJUGATE);
+    float parity = float(idx & 1u);
+    float sat = mix(0.85, 1.0, 1.0 - parity * 0.5);
+    float val = mix(1.0, 0.78, parity);
+    return hsv2rgb(vec3(hue, sat, val));
+}
+
+// DDA shadow ray toward the sun
+float trace_sun_shadow(vec3 origin, vec3 dir, ivec3 world_size) {
+    vec3 safe_dir = vec3(
+        abs(dir.x) < 1e-5 ? 1e-5 : dir.x,
+        abs(dir.y) < 1e-5 ? 1e-5 : dir.y,
+        abs(dir.z) < 1e-5 ? 1e-5 : dir.z
+    );
+    vec3 inv_dir = 1.0 / safe_dir;
+    ivec3 map_pos = ivec3(floor(origin));
+    vec3 delta_dist = abs(inv_dir);
+    ivec3 ray_step = ivec3(sign(safe_dir));
+    vec3 side_dist = (sign(safe_dir) * (vec3(map_pos) - origin) + (sign(safe_dir) * 0.5) + 0.5) * delta_dist;
+
+    for (int s = 0; s < shadow_steps; s++) {
+        if (out_of_bounds(map_pos, world_size)) {
+            return 1.0;
+        }
+        int st = texelFetch(image, map_pos, 0).r;
+        if (casts_shadow(st)) {
+            return 0.0;
+        }
+        vec3 m = step(side_dist.xyz, min(side_dist.yzx, side_dist.zxy));
+        side_dist += m * delta_dist;
+        map_pos += ivec3(m) * ray_step;
+    }
+    return 1.0;
+}
+
+// Approximate ambient occlusion from 4 face neighbors
+float compute_voxel_ao(ivec3 voxel_pos, vec3 normal, ivec3 world_size) {
+    ivec3 n = ivec3(round(normal));
+    ivec3 base = voxel_pos + n;
+    ivec3 t1 = ivec3(n.y, n.z, n.x);
+    ivec3 t2 = ivec3(n.z, n.x, n.y);
+
+    ivec3 offsets[4] = ivec3[4](t1, -t1, t2, -t2);
+    float occ = 0.0;
+    for (int k = 0; k < 4; k++) {
+        ivec3 p = base + offsets[k];
+        if (!out_of_bounds(p, world_size)) {
+            if (casts_shadow(texelFetch(image, p, 0).r)) {
+                occ += 1.0;
+            }
+        }
+    }
+    return mix(1.0, 0.55, occ * 0.25);
+}
+
+void fragment() {
+    vec3 ray_dir = normalize(local_vertex_pos - local_camera_pos);
+    vec3 safe_ray = vec3(
+        abs(ray_dir.x) < 1e-5 ? 1e-5 : ray_dir.x,
+        abs(ray_dir.y) < 1e-5 ? 1e-5 : ray_dir.y,
+        abs(ray_dir.z) < 1e-5 ? 1e-5 : ray_dir.z
+    );
+    vec3 inv_dir = 1.0 / safe_ray;
+
+    vec2 hit = intersect_box(local_camera_pos, inv_dir, vec3(0.0), vec3(grid_size));
+    if (hit.x > hit.y || hit.y < 0.0) {
+        discard;
+    }
+
+    float start = max(hit.x, 0.0);
+    vec3 current_pos = local_camera_pos + ray_dir * (start + 0.001);
+
+    ivec3 map_pos = clamp(ivec3(floor(current_pos)), ivec3(0), grid_size - 1);
+    vec3 delta_dist = abs(inv_dir);
+    ivec3 ray_step = ivec3(sign(safe_ray));
+    vec3 side_dist = (sign(safe_ray) * (vec3(map_pos) - current_pos) + (sign(safe_ray) * 0.5) + 0.5) * delta_dist;
+
+    vec3 mask = vec3(0.0, 1.0, 0.0);
+    if (hit.x > 0.0) {
+        vec3 t0 = (vec3(0.0) - local_camera_pos) * inv_dir;
+        vec3 t1 = (vec3(grid_size) - local_camera_pos) * inv_dir;
+        vec3 tmin = min(t0, t1);
+        mask = step(tmin.yzx, tmin.xyz) * step(tmin.zxy, tmin.xyz);
+    }
+
+    ivec3 world_size = textureSize(image, 0);
+    vec3 sun_dir = normalize(sun_direction);
+    
+    uvec4 hl = texelFetch(highlight_data, ivec2(0, 0), 0);
+    vec4 actual_color = vec4(0.0);
+
+    float dist_from_start = 0.0;
+
+    for (int i = 0; i < 384; i++) {
+        if (out_of_bounds(map_pos, grid_size)) {
+            break;
+        }
+
+        ivec3 global_voxel = chunk_global_origin + map_pos;
+        ivec4 voxel = texelFetch(image, global_voxel, 0);
+        
+        int state = voxel.r;
+        int g_factor = voxel.g;
+
+        if (is_solid(state)) {
+            int x = state % 256;
+            int y = state / 256;
+            vec4 color = texelFetch(color_palette, ivec2(x, y), 0);
+            int type = (state >> 11) & 0x1F;
+
+            if (type == 3) { // Toogle for transparent soils
+                if (transparent_soils) {
+                    color.a = 0.01;
+                }
+
+                //Change color for plant territories
+                if (g_factor > 1 && show_territories) {
+                    color = vec4(high_contrast_color(uint(g_factor)), color.a);
+                }
+            }
+
+            if (color.a > 0.0) {
+                // Distance from camera to ray hit
+                float t_hit = start + 0.001 + dist_from_start;
+                
+                vec3 normal = normalize(-mask * vec3(ray_step));
+
+                // Directional ambient (brighter on top faces)
+                vec3 ambient = ambient_color * mix(0.7, 1.15, normal.y * 0.5 + 0.5);
+
+                // Direct sunlight
+                float ndotl = max(dot(normal, sun_dir), 0.0);
+                float rim = pow(1.0 - max(dot(normal, -ray_dir), 0.0), 3.0) * max(dot(ray_dir, sun_dir) * 0.5 + 0.5, 0.0);
+
+                float shadow = 1.0;
+                float ao = 1.0;
+
+                // ao and shadows
+                if (color.a > 0.5) {
+                    ao = compute_voxel_ao(global_voxel, normal, world_size);
+                    if (enable_sun_shadows && ndotl > 0.01) {
+                        vec3 hit_global = vec3(chunk_global_origin) + local_camera_pos + ray_dir * t_hit;
+                        shadow = trace_sun_shadow(hit_global + normal * 0.02, sun_dir, world_size);
+                    }
+                }
+
+                vec3 direct_sun = sun_color * (ndotl * sun_strength * shadow + rim * 0.15 * shadow);
+                vec3 lighting = ambient * ao + direct_sun;
+
+                // Random range on colors
+                float r = (rand_fast(uvec3(global_voxel), 1u) - 0.5) * 0.14;
+                vec3 base_albedo = color.rgb * (1.0 + r);
+
+                vec3 lit_rgb = base_albedo * lighting;
+
+                // Plants should be more visible
+                if (type == 2 && plant_glow > 0.0) {
+                    lit_rgb += base_albedo * plant_glow;
+                }
+
+                if (check_highlight(global_voxel, hl)) {
+                    lit_rgb = mix(lit_rgb, vec3(1.0, 1.0, 0.5), 0.45);
+                }
+
+                actual_color = add_colors(actual_color, vec4(lit_rgb, color.a));
+
+                if (actual_color.a >= 0.995) {
+                    actual_color.a = 1.0;
+                    break;
+                }
+            }
+        }
+
+        mask = step(side_dist.xyz, min(side_dist.yzx, side_dist.zxy));
+        dist_from_start = min(side_dist.x, min(side_dist.y, side_dist.z));
+        side_dist += mask * delta_dist;
+        map_pos += ivec3(mask) * ray_step;
+    }
+
+    if (actual_color.a <= 0.001) {
+        discard;
+    }
+
+    ALBEDO = actual_color.rgb / actual_color.a;
+    ALPHA = actual_color.a;
+}
