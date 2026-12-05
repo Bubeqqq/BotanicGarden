@@ -191,6 +191,10 @@ uvec4 check_falling_blocks(uvec4[3][3][3] neighbors, uint seed) {
 }
 
 uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+    if(!is_only_air_next_to(neighbors)){
+        return neighbors[1][1][1];
+    }
+    
     uvec4 new_value = neighbors[1][1][1];
 
     new_value = check_falling_blocks(neighbors, seed);
