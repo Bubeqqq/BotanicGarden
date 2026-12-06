@@ -267,6 +267,9 @@ horizontal_alignment = 1
 [node name="ScrollContainer" type="ScrollContainer" parent="SavesPanel/VBoxContainer" unique_id=306737471]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_colors/scroll_hint_vertical_color = Color(1, 1, 1, 1)
+theme_override_colors/scroll_hint_horizontal_color = Color(1, 1, 1, 1)
+scroll_hint_mode = 1
 
 [node name="SavesList" type="VBoxContainer" parent="SavesPanel/VBoxContainer/ScrollContainer" unique_id=989559556]
 layout_mode = 2

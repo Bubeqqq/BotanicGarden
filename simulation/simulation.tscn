@@ -7,6 +7,33 @@
 [ext_resource type="Script" uid="uid://hioeabmt7nqg" path="res://analysis/PopulationChart.cs" id="5_3bcky"]
 [ext_resource type="Script" uid="uid://caq52081cvnew" path="res://analysis/MaturityHistogram.cs" id="6_of0dj"]
 [ext_resource type="Shader" uid="uid://ch3dakk0y77ta" path="res://simulation/sky_shader/simple_sky_shader.gdshader" id="7_3bcky"]
+[ext_resource type="Script" uid="uid://cjvcdoi1frlv1" path="res://ui/pause_menu/PauseMenu.cs" id="7_of0dj"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glbon"]
+bg_color = Color(0, 0.8392157, 0.4392157, 0.84313726)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_06t4h"]
+bg_color = Color(3.706068e-06, 0.7673041, 0.39898324, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rhts7"]
+bg_color = Color(0, 0.9243921, 0.48553985, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fxmcq"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3bcky"]
 shader = ExtResource("7_3bcky")
@@ -166,6 +193,111 @@ script = ExtResource("5_3bcky")
 custom_minimum_size = Vector2(600, 180)
 layout_mode = 2
 script = ExtResource("6_of0dj")
+
+[node name="PausePanel" type="Panel" parent="Player/CanvasLayer" unique_id=650586529 node_paths=PackedStringArray("_worldRender")]
+custom_minimum_size = Vector2(500, 500)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_of0dj")
+_worldRender = NodePath("../../..")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Player/CanvasLayer/PausePanel" unique_id=1406130924]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 25
+
+[node name="TitleLabel" type="Label" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=1214695114]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=2139271824]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+text = "Resume"
+
+[node name="CurrentSaveLabel" type="Label" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=2034816768]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="OverwriteButton" type="Button" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=780022820]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+text = "Save"
+
+[node name="HSeparator" type="HSeparator" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=434512561]
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=560548129]
+layout_mode = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_right = 5
+
+[node name="SaveAsRow" type="HBoxContainer" parent="Player/CanvasLayer/PausePanel/VBoxContainer/MarginContainer" unique_id=1214248056]
+layout_mode = 2
+
+[node name="SaveAsInput" type="LineEdit" parent="Player/CanvasLayer/PausePanel/VBoxContainer/MarginContainer/SaveAsRow" unique_id=391371517]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Simulation Name"
+alignment = 1
+max_length = 30
+
+[node name="SaveAsButton" type="Button" parent="Player/CanvasLayer/PausePanel/VBoxContainer/MarginContainer/SaveAsRow" unique_id=922611341]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+text = "Save As"
+
+[node name="StatusLabel" type="Label" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=1807881844]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="HSeparator2" type="HSeparator" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=636493376]
+layout_mode = 2
+
+[node name="MenuButton" type="Button" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=1398661029]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+text = "Back to Menu"
+
+[node name="UnsavedDialog" type="ConfirmationDialog" parent="Player/CanvasLayer/PausePanel" unique_id=34073266]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=931127614]
 environment = SubResource("Environment_qgop2")

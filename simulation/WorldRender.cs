@@ -123,6 +123,12 @@ public partial class WorldRender : Node3D
      [Export] public WorldEnvironment WorldEnv;
      private Shader _skyShader;
      private Shader _skyShaderRTX;
+	 // Saves
+	 public double TimeSinceLastSave { get; private set; } = 0.0;
+	public bool IsSaving => _pendingSaveCallbacks > 0;
+	public event Action SaveCompleted;
+
+	private int _pendingSaveCallbacks = 0;
      
 	public override void _Ready()
 	{
@@ -167,11 +173,16 @@ public partial class WorldRender : Node3D
 
     public void SaveSimulationToFile(string path)
 	{
+		if (IsSaving || string.IsNullOrWhiteSpace(path))
+			return;
+
 		if (!Directory.Exists(path))
 			Directory.CreateDirectory(path);
 
 		_simulationSavePath = path;
-		_rd.TextureGetDataAsync(_useAtoB ? _texA : _texB, 0, _onSimulationSaveRequested);
+		_pendingSaveCallbacks = 2;
+
+		_rd.TextureGetDataAsync(_useAtoB ? _texB : _texA, 0, _onSimulationSaveRequested);
 		_rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
 	}
 
@@ -193,12 +204,12 @@ public partial class WorldRender : Node3D
     private void StartSimulation(ushort[] world, int[] options)
     {
         _useAtoB = true;
-
+		
         _timer = 0.0; 
         _frameTimer = 0; 
         _totalSimTime = 0.0; 
         _simStepsCounter = 0;
-        
+        TimeSinceLastSave = 0.0;
         CleanupGpuResources();
         
         GD.Print("Voxel Renderer");
@@ -226,27 +237,37 @@ public partial class WorldRender : Node3D
     }
 
     private void OnSaveSimulation(byte[] rawBytes)
-    {
-        File.WriteAllBytes(_simulationSavePath + "/save.sim", rawBytes);
-    }
+	{
+		File.WriteAllBytes(Path.Combine(_simulationSavePath, "save.sim"), rawBytes);
+		OnSingleSaveFinished();
+	}
+	private void OnSingleSaveFinished()
+	{
+		_pendingSaveCallbacks--;
+		if (_pendingSaveCallbacks <= 0)
+		{
+			_pendingSaveCallbacks = 0;
+			TimeSinceLastSave = 0.0;
+			SaveCompleted?.Invoke();
+		}
+	}
     
     private void OnSaveOptions(byte[] rawBytes)
-    {
-        ReadOnlySpan<int> plantIndex = MemoryMarshal.Cast<byte, int>(rawBytes);
-        var options = new int[6];
+	{
+		ReadOnlySpan<int> plantIndex = MemoryMarshal.Cast<byte, int>(rawBytes);
+		var options = new int[6];
 
-        options[0] = plantIndex[0];
-        options[1] = _gridWidth;
-        options[2] = _gridHeight;
-        options[3] = _gridDepth;
-        options[4] = _minTerrainHeight;
-        options[5] = _maxTerrainHeight;
+		options[0] = plantIndex[0];
+		options[1] = _gridWidth;
+		options[2] = _gridHeight;
+		options[3] = _gridDepth;
+		options[4] = _minTerrainHeight;
+		options[5] = _maxTerrainHeight;
 
-        byte[] bytes = MemoryMarshal.AsBytes(options.AsSpan()).ToArray();
-        
-        
-        File.WriteAllBytes(_simulationSavePath + "/options.conf", bytes);
-    }
+		byte[] bytes = MemoryMarshal.AsBytes(options.AsSpan()).ToArray();
+		File.WriteAllBytes(Path.Combine(_simulationSavePath, "options.conf"), bytes);
+		OnSingleSaveFinished();
+	}
     
     public void SetTransparentSoil(bool transparent)
     {
@@ -607,6 +628,7 @@ public partial class WorldRender : Node3D
     
 	public override void _Process(double delta)
     {
+		TimeSinceLastSave += delta;
         _fpsAccumTime += delta;
         _fpsFrames++;
 
@@ -771,4 +793,5 @@ public partial class WorldRender : Node3D
 		};
 		_highlightRequested = true;
 	}
+	
 }

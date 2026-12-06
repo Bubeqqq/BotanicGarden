@@ -55,20 +55,8 @@ public static class SaveManager
 
     public static bool TryPrepareNewSave(string rawName, WorldGenParams worldParams, out string error)
     {
-        error = string.Empty;
-        string cleanName = rawName.Trim();
-
-        if (string.IsNullOrWhiteSpace(cleanName))
-        {
-            error = "File name cannot be empty or whitespace.";
+        if (!ValidateSavePath(rawName, out string fullPath, out error))
             return false;
-        }
-
-        if (cleanName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-        {
-            error = "File name contains invalid characters.";
-            return false;
-        }
 
         if (worldParams.MinTerrainHeight >= worldParams.MaxTerrainHeight)
         {
@@ -82,22 +70,56 @@ public static class SaveManager
             return false;
         }
 
-        string fullPath = Path.Combine(SavesRootDir, cleanName);
-        if (Directory.Exists(fullPath))
-        {
-            bool isValidSave = File.Exists(Path.Combine(fullPath, "save.sim")) &&
-                            File.Exists(Path.Combine(fullPath, "options.conf"));
-
-            error = isValidSave
-                ? "Save with that name already exists."
-                : "A folder with that name already exists in the saves directory (but it's not a valid save).";
-            return false;
-        }
-
         Directory.CreateDirectory(fullPath);
         CurrentSavePath = fullPath;
         CurrentWorldParams = worldParams;
         IsNewSave = true;
+        return true;
+    }
+
+    public static bool TryPrepareSaveAs(string rawName, out string fullPath, out string error)
+    {
+        if (!ValidateSavePath(rawName, out fullPath, out error))
+            return false;
+
+        Directory.CreateDirectory(fullPath);
+        CurrentSavePath = fullPath;
+        IsNewSave = false;
+        return true;
+    }
+
+    private static bool ValidateSavePath(string rawName, out string fullPath, out string error)
+    {
+        fullPath = string.Empty;
+        error = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(rawName))
+        {
+            error = "File name cannot be empty or whitespace.";
+            return false;
+        }
+
+        string cleanName = rawName.Trim();
+
+        if (cleanName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            error = "File name contains invalid characters.";
+            return false;
+        }
+
+        string candidatePath = Path.Combine(SavesRootDir, cleanName);
+        if (Directory.Exists(candidatePath))
+        {
+            bool isValidSave = File.Exists(Path.Combine(candidatePath, "save.sim")) &&
+                            File.Exists(Path.Combine(candidatePath, "options.conf"));
+
+            error = isValidSave
+                ? "Save with that name already exists."
+                : "A folder with that name already exists but it's not a valid save.";
+            return false;
+        }
+
+        fullPath = candidatePath;
         return true;
     }
 
