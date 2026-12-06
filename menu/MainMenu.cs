@@ -7,7 +7,7 @@ namespace BotanicGarden.Menu;
 public partial class MainMenu : Control
 {
 	[Export] private AudioStreamPlayer _audioPlayer;
-	[Export(PropertyHint.File, "*.tscn")] private string _simulationScenePath = "res://main.tscn";
+	[Export(PropertyHint.File, "*.tscn")] private string _simulationScenePath = "res://simulation/simulation.tscn";
 
 	private VBoxContainer _mainButtons;
 	private Label titleLabel;
@@ -57,6 +57,7 @@ public partial class MainMenu : Control
 		HSlider volSlider = GetNode<HSlider>("OptionsPanel/VBoxContainer/AudioControl");
 		_audioPlayer.Playing = true;
 		volSlider.Value = SettingsManager.Volume;
+		GetNode<Button>($"{root}/SaveFolderButton").Pressed += SaveManager.OpenSavesFolder;
 
 		GetNode<Button>("MainButtons/Start").Pressed += OpenSavesPanel;
 		GetNode<Button>($"{root}/SavePanelButtons/CreateButton").Pressed += OnCreateNewSavePressed;
@@ -199,5 +200,12 @@ public partial class MainMenu : Control
 			_minHeightSpin.Value = _maxHeightSpin.Value - 1;
 
 		_isUpdatingBounds = false;
+	}
+	public override void _Notification(int what)
+	{
+		if (what == NotificationApplicationFocusIn && _savesPanel != null && _savesPanel.Visible)
+		{
+			RefreshSavesList();
+		}
 	}
 }

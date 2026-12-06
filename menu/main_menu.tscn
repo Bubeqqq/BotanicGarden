@@ -71,7 +71,6 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_jix8l")
 _audioPlayer = NodePath("AudioStreamPlayer")
-_gameScenePath = "uid://bbyde5sksohkx"
 
 [node name="Background" type="Panel" parent="." unique_id=2073588408]
 layout_mode = 1
@@ -273,6 +272,11 @@ size_flags_vertical = 3
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
+
+[node name="SaveFolderButton" type="Button" parent="SavesPanel/VBoxContainer" unique_id=280440083]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Open Save Folder"
 
 [node name="ErrorLabel" type="Label" parent="SavesPanel/VBoxContainer" unique_id=1133866152]
 custom_minimum_size = Vector2(100, 0)

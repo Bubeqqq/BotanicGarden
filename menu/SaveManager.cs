@@ -85,7 +85,12 @@ public static class SaveManager
         string fullPath = Path.Combine(SavesRootDir, cleanName);
         if (Directory.Exists(fullPath))
         {
-            error = "A save with that name already exists.";
+            bool isValidSave = File.Exists(Path.Combine(fullPath, "save.sim")) &&
+                            File.Exists(Path.Combine(fullPath, "options.conf"));
+
+            error = isValidSave
+                ? "Save with that name already exists."
+                : "A folder with that name already exists in the saves directory (but it's not a valid save).";
             return false;
         }
 
@@ -122,5 +127,9 @@ public static class SaveManager
             CurrentSavePath = string.Empty;
 
         return true;
+    }
+    public static void OpenSavesFolder()
+    {
+        OS.ShellOpen(SavesRootDir);
     }
 }
