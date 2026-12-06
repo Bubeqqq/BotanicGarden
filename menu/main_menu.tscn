@@ -71,6 +71,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_jix8l")
 _audioPlayer = NodePath("AudioStreamPlayer")
+_gameScenePath = "uid://bbyde5sksohkx"
 
 [node name="Background" type="Panel" parent="." unique_id=2073588408]
 layout_mode = 1
@@ -110,7 +111,8 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_fxmcq")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
 theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
-text = "Start"
+text = "Simulation
+"
 
 [node name="Options" type="Button" parent="MainButtons" unique_id=448141666]
 layout_mode = 2
@@ -203,40 +205,192 @@ text = "Close
 "
 script = ExtResource("5_glbon")
 
-[node name="Options_title" type="Label" parent="OptionsPanel" unique_id=112268586]
+[node name="VBoxContainer" type="VBoxContainer" parent="OptionsPanel" unique_id=1842761965]
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 23.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_right = 20.0
+offset_bottom = 40.0
 grow_horizontal = 2
+
+[node name="Options_title" type="Label" parent="OptionsPanel/VBoxContainer" unique_id=112268586]
+layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Options"
 horizontal_alignment = 1
 
-[node name="AudioControl" type="HSlider" parent="OptionsPanel" unique_id=951152369 node_paths=PackedStringArray("_audioPlayer")]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -153.625
-offset_top = -197.0
-offset_right = 153.625
-offset_bottom = -105.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="VolumeLabel" type="Label" parent="OptionsPanel/VBoxContainer" unique_id=1148533224]
+layout_mode = 2
+text = "Music Volume"
+
+[node name="AudioControl" type="HSlider" parent="OptionsPanel/VBoxContainer" unique_id=951152369 node_paths=PackedStringArray("_audioPlayer")]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
 theme_override_styles/slider = SubResource("StyleBoxLine_i7yid")
 theme_override_styles/grabber_area = SubResource("StyleBoxLine_fxmcq")
 max_value = 1.0
 step = 0.02
 value = 1.0
 script = ExtResource("6_qe12f")
-_audioPlayer = NodePath("../../AudioStreamPlayer")
+_audioPlayer = NodePath("../../../AudioStreamPlayer")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1109316376]
 stream = ExtResource("7_8qtwp")
 volume_db = -20.0
+
+[node name="SavesPanel" type="Panel" parent="." unique_id=999371590]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SavesPanel" unique_id=37118283]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="SavesPanel/VBoxContainer" unique_id=111380411]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "Simulation Saves"
+horizontal_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="SavesPanel/VBoxContainer" unique_id=306737471]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SavesList" type="VBoxContainer" parent="SavesPanel/VBoxContainer/ScrollContainer" unique_id=989559556]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ErrorLabel" type="Label" parent="SavesPanel/VBoxContainer" unique_id=1133866152]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.9529412, 0, 0, 1)
+horizontal_alignment = 1
+
+[node name="SaveNameInput" type="LineEdit" parent="SavesPanel/VBoxContainer" unique_id=937020016]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+placeholder_text = "New Simulation Name"
+alignment = 1
+max_length = 30
+
+[node name="WorldParamsGrid" type="GridContainer" parent="SavesPanel/VBoxContainer" unique_id=930128816]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="WidthLabel" type="Label" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=469151227]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Simulation Width"
+horizontal_alignment = 1
+
+[node name="WidthSpinBox" type="SpinBox" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1169858682]
+custom_minimum_size = Vector2(100, 30)
+layout_mode = 2
+min_value = 64.0
+max_value = 1024.0
+step = 32.0
+value = 256.0
+
+[node name="DepthLabel" type="Label" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1771213187]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Simulation Depth"
+horizontal_alignment = 1
+
+[node name="DepthSpinBox" type="SpinBox" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=919328464]
+custom_minimum_size = Vector2(100, 30)
+layout_mode = 2
+min_value = 64.0
+max_value = 1024.0
+step = 32.0
+value = 256.0
+
+[node name="HeightLabel" type="Label" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1857878011]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Simulation Height"
+horizontal_alignment = 1
+
+[node name="HeightSpinBox" type="SpinBox" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=133064271]
+custom_minimum_size = Vector2(100, 30)
+layout_mode = 2
+min_value = 64.0
+max_value = 1024.0
+step = 32.0
+value = 128.0
+
+[node name="MinHeightLabel" type="Label" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1617567843]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Min Terrain Height"
+horizontal_alignment = 1
+
+[node name="MinHeightSpinBox" type="SpinBox" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1818183809]
+custom_minimum_size = Vector2(100, 30)
+layout_mode = 2
+value = 10.0
+
+[node name="MaxHeightLabel" type="Label" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=412656872]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Max Terrain Height"
+horizontal_alignment = 1
+
+[node name="MaxHeightSpinBox" type="SpinBox" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1053591156]
+custom_minimum_size = Vector2(100, 30)
+layout_mode = 2
+value = 45.0
+
+[node name="SavePanelButtons" type="VBoxContainer" parent="SavesPanel/VBoxContainer" unique_id=728756248]
+layout_mode = 2
+theme_override_constants/separation = 19
+
+[node name="CreateButton" type="Button" parent="SavesPanel/VBoxContainer/SavePanelButtons" unique_id=1967189277]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+text = "Create
+"
+
+[node name="BackButton" type="Button" parent="SavesPanel/VBoxContainer/SavePanelButtons" unique_id=585049192]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+text = "Back"
+
+[node name="DeleteConfirmDialog" type="ConfirmationDialog" parent="SavesPanel" unique_id=1518546975]
+ok_button_text = "Delete"
+dialog_text = "Delete Save
+"
 
 [connection signal="pressed" from="MainButtons/Start" to="." method="_on_start_pressed"]
 [connection signal="pressed" from="MainButtons/Options" to="MainButtons/Options" method="_on_options_pressed"]

@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using BotanicGarden.WorldGen;
 using System.Reflection.Metadata;
 using FileAccess = Godot.FileAccess;
-
+using BotanicGarden.Common.Saves;
 // using System.Numerics;
 
 namespace BotanicGarden.Simulation;
@@ -132,8 +132,20 @@ public partial class WorldRender : Node3D
         _skyShader = GD.Load<Shader>("res://simulation/sky_shader/simple_sky_shader.gdshader");
         _skyShaderRTX = GD.Load<Shader>("res://simulation/sky_shader/sky_shader.gdshader");
         
-        GenerateNewSimulation(256, 256, 128, 10, 45);
-        //LoadSimulationFromFile("/home/blazej/Desktop/saves");
+        if (!string.IsNullOrEmpty(SaveManager.CurrentSavePath) && !SaveManager.IsNewSave)
+    {
+        _simulationSavePath = SaveManager.CurrentSavePath;
+        LoadSimulationFromFile(SaveManager.CurrentSavePath);
+    }
+    else
+    {
+        _simulationSavePath = SaveManager.CurrentSavePath;
+        var p = SaveManager.CurrentWorldParams;
+        GenerateNewSimulation(p.GridWidth, p.GridDepth, p.GridHeight, p.MinTerrainHeight, p.MaxTerrainHeight);
+
+        if (!string.IsNullOrEmpty(_simulationSavePath))
+            SaveSimulationToFile(_simulationSavePath);
+    }
 	}
 
     public void LoadSimulationFromFile(string path)
@@ -154,12 +166,14 @@ public partial class WorldRender : Node3D
     }
 
     public void SaveSimulationToFile(string path)
-    {
-        _simulationSavePath = path;
-        _rd.TextureGetDataAsync(_useAtoB ? _texB : _texA, 0, _onSimulationSaveRequested);
+	{
+		if (!Directory.Exists(path))
+			Directory.CreateDirectory(path);
 
-        _rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
-    }
+		_simulationSavePath = path;
+		_rd.TextureGetDataAsync(_useAtoB ? _texA : _texB, 0, _onSimulationSaveRequested);
+		_rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
+	}
 
     public void GenerateNewSimulation(int gridWidth, int gridDepth, int gridHeight, int minTerrainHeight, int maxTerrainHeight)
     { 
