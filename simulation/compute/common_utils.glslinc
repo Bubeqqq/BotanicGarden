@@ -85,6 +85,20 @@ FlowerData get_flower_data(uint index) {
     return d;
 }
 
+// SOIL
+
+uint is_soil_next_to_seed(uint a_channel) {
+    return bitfieldExtract(a_channel, 0, 1);
+}
+
+uint get_soil_water(uint a_channel) {
+    return bitfieldExtract(a_channel, 1, 15);
+}
+
+uint pack_soil_a_canal(uint seed, uint water) {
+    return (seed & 1u) | ((min(water, 32767u) & 0x7FFFu) << 1u);
+}
+
 // FLOWERS
 
 uvec4 is_root_nearby(uvec4[3][3][3] neighbors){

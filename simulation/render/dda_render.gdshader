@@ -109,6 +109,10 @@ vec3 high_contrast_color(uint idx) {
     return hsv2rgb(vec3(hue, sat, val));
 }
 
+uint is_soil_next_to_seed(uint a_channel) {
+    return bitfieldExtract(a_channel, 0, 1);
+}
+
 void fragment() {
     vec3 ray_dir = normalize(local_vertex_pos - local_camera_pos);
     vec3 inv_dir = 1.0 / max(abs(ray_dir), vec3(1e-5)) * sign(ray_dir);
@@ -173,6 +177,11 @@ void fragment() {
                 //Change color to show water levels
                 if(a_factor > 1 && show_water_levels){
                     color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
+                }
+                
+                // green soil under grass 
+                if(is_soil_next_to_seed(uint(a_factor)) == 1u){
+                    color = vec4(0.1373, 0.5137, 0.1569, color.a);
                 }
             }
 
