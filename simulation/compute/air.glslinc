@@ -190,6 +190,42 @@ uvec4 check_falling_blocks(uvec4[3][3][3] neighbors, uint seed) {
     return src_block;
 }
 
+uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uint seed) {
+    uvec4 current_value = neighbors[1][1][1];
+    uvec4 result = current_value;
+
+    uvec4 above = neighbors[1][2][1];
+    uint above_effect = check_gravity_effect(above);
+    if (above_effect & GRAVITY_DOWN) return above;
+
+    uvec4 below = neighbors[1][0][1];
+    uint below_effect = check_gravity_effect(below);
+    if (below_effect & GRAVITY_UP) result = below;
+
+    uint perm_and_gravity_mode = get_perm_and_gravity_mode(seed);
+    uint gravity_mode = perm_and_gravity_mode & GRAVITY_MASK;
+    uint perm = perm_and_gravity_mode >> 8;
+
+    ivec3 aux_coords = ivec3(1,1,1) - get_aux_dir(perm, gravity_mode);
+    uvec4 aux_block = neighbors[aux_coords.x][aux_coords.y][aux_coords.z];
+
+    uint effect = check_gravity_effect(aux_block);
+    if (!(effect & gravity_mode)) return result; 
+
+    ivec3 above_aux_coords = aux_coords + ivec3(0,  1, 0);
+    ivec3 below_aux_coords = aux_coords + ivec3(0, -1, 0);
+    
+    if (effect & GRAVITY_DOWN && above_aux_coords < 3) {
+        uvec4 above = neighbors[above_aux_coords.x][above_aux_coords.y-1][above_aux_coords.z]
+        if (above.r == 0) return result;
+    }
+    if (effect & GRAVITY_UP && above_aux_coords.y > 0) {
+        uvec4 below = neighbors[below_aux_coords.x][below_aux_coords.y+1][below_aux_coords.z]
+        if (below.r == 0) return result;
+
+    return result;
+}
+
 uvec4 check_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     float r = rand_fast(pos, seed);
     uvec4 new_value = neighbors[1][1][1];
@@ -227,7 +263,7 @@ uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     
     uvec4 new_value = neighbors[1][1][1];
 
-    new_value = check_falling_blocks(neighbors, seed);
+    new_value = check_gravity_blocks(neighbors, seed);
 
     if(new_value.r != 0u)
         return new_value;

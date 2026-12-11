@@ -2,6 +2,9 @@
   "voxel_names": {
     "0": "Air",
     "1": "Void",
+    "2": "Water",
+    "3": "Droplet",
+    "4": "Steam",
     "2048": "Stone",
     "2049": "Wood",
     "4096": "Seed_1",

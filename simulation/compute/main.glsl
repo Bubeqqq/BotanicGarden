@@ -71,21 +71,23 @@ void main() {
                 ivec3 check_pos = position + ivec3(dx, dy, dz);
                 uvec4 val = get_voxel(check_pos, grid_size);
 
-
                 neighbors[dx + 1][dy + 1][dz + 1] = val;
             }
         }
     }
     //111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+    // if a new block needs gravity add it here and to `common_utils.glslinc > check_gravity_effect`
     if(type == 0){ // Special voxels
         if(index == 0) // Air
             new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        else
+            new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 2){ // Plants
         new_value = calculate_flower(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 3){ // Soil
         new_value = calculate_soil(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 4){ // Falling Blocks
-        new_value = calculate_falling_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 5){ // Grass
         new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }

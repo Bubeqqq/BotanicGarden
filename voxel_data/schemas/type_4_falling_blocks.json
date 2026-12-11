@@ -10,7 +10,7 @@
       "kind": "number",
       "max": 2,
       "zero": "falls straight down only",
-      "description": "0 = falls straight down only. 1 = when blocked below, can also slide down diagonally (one cardinal direction). 2 = like 1, and can also move sideways on the same level (sand vs. water). A move happens only into air (index 0) and only if the cell above the target holds no falling block."
+      "description": "0 = falls straight down only; 1 = when blocked below, can also slide down diagonally (one cardinal direction); 2 = like 1, and can also move sideways on the same level (sand vs. water). A move happens only into air (index 0) and only if the cell above the target holds no falling block."
     }
   }
 }
