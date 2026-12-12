@@ -1,8 +1,8 @@
 {
   "type": 4,
   "name": "Falling blocks",
-  "shader": "simulation/compute/falling_blocks.glslinc",
-  "description": "Sand-like blocks. They fall into air below them; the air cell pulls the block (check_falling_blocks in air.glslinc) and the block's own cell clears itself. When blocked below, a block may move in one random direction per step (shared by all cells in that step), depending on s1.",
+  "shader": "simulation/compute/common_utils.glslinc",
+  "description": "Sand-like blocks. They fall into air below them; the air cell pulls the block (check_gravity_blocks in air.glslinc) and the block's own cell clears itself (calculate_gravity_blocks in common_utils.glslinc). When blocked below, a block may move in one random direction per step (shared by all cells in that step), depending on s1.",
   "fields": {
     "s1": {
       "label": "Slide mode",
@@ -10,7 +10,7 @@
       "kind": "number",
       "max": 2,
       "zero": "falls straight down only",
-      "description": "0 = falls straight down only; 1 = when blocked below, can also slide down diagonally (one cardinal direction); 2 = like 1, and can also move sideways on the same level (sand vs. water). A move happens only into air (index 0) and only if the cell above the target holds no falling block."
+      "description": "0 = falls straight down only; 1 = when blocked below, can also slide down diagonally (one cardinal direction); 2 = like 1, and can also move sideways on the same level (sand vs. water). A move happens only into air (index 0) only if the cell above the target holds no block falling straight down, and (sideways moves only) not when a rising block such as steam is entering the target from below."
     }
   }
 }

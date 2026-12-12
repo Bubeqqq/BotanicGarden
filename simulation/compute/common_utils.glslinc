@@ -280,71 +280,97 @@ bool has_extended_sideways(uvec4[3][3][3] neighbors, uint current_spread) {
     return false;
 }
 
-// Falling blocks
+// Gravity
+//
+// Every gravity block has an "effect": a bit set of the directions it may move in.
+// Each step it first tries the straight move (GRAVITY_DOWN / GRAVITY_UP), and only
+// when that is blocked the one auxiliary direction that frame_seed picks for this
+// step (the same for every cell, so source and destination agree on it).
+//
+// Who gets an empty cell T (checked identically by both sides):
+//   1. a block falling straight down from above T
+//   2. a block moving down-and-sideways into T (aux with dir.y < 0)
+//   3. a block rising straight up from below T
+//   4. a block moving horizontally into T (aux with dir.y == 0)
+// A block that loses in 1 or 2 against a rising block makes the rising block vanish
+// (intended). A horizontal mover checks the cell below T and stays instead.
+// Aux moves with dir.y > 0 (UP_SIDES, UP_DIAGONAL) are prohibited for now.
+//
+// Constraints the neighbourhood can't check (the other side is out of the 3x3x3 box):
+//   - a block can't have both GRAVITY_DOWN and GRAVITY_UP,
+//   - a block with GRAVITY_UP can't have GRAVITY_DOWN_SIDES / GRAVITY_DOWN_DIAGONAL.
 
-const uint GRAVITY_DOWN            = 0b00000001; //   1
-const uint GRAVITY_DOWN_SIDES      = 0b00000010; //   2
-const uint GRAVITY_DOWN_DIAGONAL   = 0b00000100; //   4
-const uint GRAVITY_CENTER_SIDES    = 0b00001000; //   8
-const uint GRAVITY_CENTER_DIAGONAL = 0b00010000; //  16
-const uint GRAVITY_UP_SIDES        = 0b00100000; //  32
-const uint GRAVITY_UP_DIAGONAL     = 0b01000000; //  64
-const uint GRAVITY_UP              = 0b10000000; // 128
+const uint GRAVITY_DOWN            = 1u;
+const uint GRAVITY_DOWN_SIDES      = 2u;
+const uint GRAVITY_DOWN_DIAGONAL   = 4u;
+const uint GRAVITY_CENTER_SIDES    = 8u;
+const uint GRAVITY_CENTER_DIAGONAL = 16u;
+const uint GRAVITY_UP_SIDES        = 32u;
+const uint GRAVITY_UP_DIAGONAL     = 64u;
+const uint GRAVITY_UP              = 128u;
 
-const uint GRAVITY_MASK            = 0b11111111;
+const uint GRAVITY_MASK            = 255u;
 
-// returns
-// 2 random bits of permutation
-// followed by
-// 8 describing current gravity mode
-uint get_perm_and_gravity_mode(uint rand) {
-    uint v = rand % (2*4);
-    uint dir = (v >> 2);
-    uint perm = v & 0b11u;
+// How many aux modes get_perm_and_gravity_mode picks from (each gets 1/N of the steps).
+const uint GRAVITY_MODE_COUNT      = 3u;
 
-    uint gravity_mode = 0;
-    if (dir == 0) gravity_mode = GRAVITY_DOWN_SIDES;
-    if (dir == 1) gravity_mode = GRAVITY_CENTER_SIDES;
-    // if (dir == 2) gravity_mode = GRAVITY_CENTER_DIAGONAL;
-    // if (dir == 3) gravity_mode = GRAVITY_UP_DIAGONAL;
-    // if (dir == 4) gravity_mode = GRAVITY_DOWN_DIAGONAL;
-    // if (dir == 5) gravity_mode = GRAVITY_UP_SIDES;
-
-    default: return (perm << 8) + gravity_mode; // this shouldn't happen
+bool has_gravity(uint effect, uint flags) {
+    return (effect & flags) != 0u;
 }
 
-ivec3 get_aux_dir(uint perm, uint gravity_mode) {
-    if (perm == 0 && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3(-1, -1,  0);
-    if (perm == 1 && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3( 1, -1,  0);
-    if (perm == 2 && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3( 0, -1, -1);
-    if (perm == 3 && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3( 0, -1,  1);
-    
-    if (perm == 0 && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3(-1, -1, -1);
-    if (perm == 1 && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3(-1, -1,  1);
-    if (perm == 2 && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3( 1, -1, -1);
-    if (perm == 3 && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3( 1, -1,  1);
-    
-    if (perm == 0 && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3(-1,  0,  0);
-    if (perm == 1 && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3( 1,  0,  0);
-    if (perm == 2 && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3( 0,  0, -1);
-    if (perm == 3 && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3( 0,  0,  1);
-    
-    if (perm == 0 && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3(-1,  0, 1);
-    if (perm == 1 && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3(-1,  0, 1);
-    if (perm == 2 && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3( 1,  0, -1);
-    if (perm == 3 && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3( 1,  0, -1);
-    
-    if (perm == 0 && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3(-1,  1,  1);
-    if (perm == 1 && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3(-1,  1,  1);
-    if (perm == 2 && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3( 1,  1, -1);
-    if (perm == 3 && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3( 1,  1, -1);
-    
-    if (perm == 0 && gravity_mode == GRAVITY_UP_SIDES) return ivec3(-1,  1,  0);
-    if (perm == 1 && gravity_mode == GRAVITY_UP_SIDES) return ivec3( 1,  1,  0);
-    if (perm == 2 && gravity_mode == GRAVITY_UP_SIDES) return ivec3( 0,  1, -1);
-    if (perm == 3 && gravity_mode == GRAVITY_UP_SIDES) return ivec3( 0,  1,  1);
+// returns
+// 2 random bits of permutation (bits 8..9)
+// followed by
+// 8 bits describing current gravity mode (bits 0..7)
+uint get_perm_and_gravity_mode(uint rand) {
+    uint v = rand % (GRAVITY_MODE_COUNT * 4u);
+    uint dir = v / 4u;
+    uint perm = v % 4u;
 
-    return ivec3(-1, 0, 0); // this shouldn't happen
+    uint gravity_mode = 0u;
+    if (dir == 0u) gravity_mode = GRAVITY_DOWN_SIDES;
+    if (dir == 1u) gravity_mode = GRAVITY_CENTER_SIDES;
+    if (dir == 2u) gravity_mode = GRAVITY_CENTER_DIAGONAL;
+    // if (dir == 3u) gravity_mode = GRAVITY_DOWN_DIAGONAL;
+    // if (dir == 4u) gravity_mode = GRAVITY_UP_DIAGONAL;
+    // if (dir == 5u) gravity_mode = GRAVITY_UP_SIDES;
+
+    return (perm << 8u) | gravity_mode;
+}
+
+// Direction the block moves in (destination = source + dir).
+ivec3 get_aux_dir(uint perm, uint gravity_mode) {
+    if (perm == 0u && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3(-1, -1,  0);
+    if (perm == 1u && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3( 1, -1,  0);
+    if (perm == 2u && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3( 0, -1, -1);
+    if (perm == 3u && gravity_mode == GRAVITY_DOWN_SIDES) return ivec3( 0, -1,  1);
+
+    if (perm == 0u && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3(-1, -1, -1);
+    if (perm == 1u && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3(-1, -1,  1);
+    if (perm == 2u && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3( 1, -1, -1);
+    if (perm == 3u && gravity_mode == GRAVITY_DOWN_DIAGONAL) return ivec3( 1, -1,  1);
+
+    if (perm == 0u && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3(-1,  0,  0);
+    if (perm == 1u && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3( 1,  0,  0);
+    if (perm == 2u && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3( 0,  0, -1);
+    if (perm == 3u && gravity_mode == GRAVITY_CENTER_SIDES) return ivec3( 0,  0,  1);
+
+    if (perm == 0u && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3(-1,  0, -1);
+    if (perm == 1u && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3(-1,  0,  1);
+    if (perm == 2u && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3( 1,  0, -1);
+    if (perm == 3u && gravity_mode == GRAVITY_CENTER_DIAGONAL) return ivec3( 1,  0,  1);
+
+    if (perm == 0u && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3(-1,  1, -1);
+    if (perm == 1u && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3(-1,  1,  1);
+    if (perm == 2u && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3( 1,  1, -1);
+    if (perm == 3u && gravity_mode == GRAVITY_UP_DIAGONAL) return ivec3( 1,  1,  1);
+
+    if (perm == 0u && gravity_mode == GRAVITY_UP_SIDES) return ivec3(-1,  1,  0);
+    if (perm == 1u && gravity_mode == GRAVITY_UP_SIDES) return ivec3( 1,  1,  0);
+    if (perm == 2u && gravity_mode == GRAVITY_UP_SIDES) return ivec3( 0,  1, -1);
+    if (perm == 3u && gravity_mode == GRAVITY_UP_SIDES) return ivec3( 0,  1,  1);
+
+    return ivec3(0, 0, 0); // shouldn't happen; (0,0,0) means "no move" on both sides
 }
 
 // ivec3 get_dir(uint rand) {
@@ -359,80 +385,72 @@ ivec3 get_aux_dir(uint perm, uint gravity_mode) {
 //     if (dir ==  6u) return ivec3( 0,  0, -1);
 //     if (dir ==  7u) return ivec3( 0,  0,  1);
 
-//     // if (dir ==  8u) return ivec3(-1,  0, -1);
-//     // if (dir ==  9u) return ivec3(-1,  0,  1);
-//     // if (dir == 10u) return ivec3( 1,  0, -1);
-//     // if (dir == 11u) return ivec3( 1,  0,  1);
-
 //     return ivec3(-1, -1, 0);
 // }
 
-bool type_in(uint[] array, uint type) {
-    for (int i = 0; i < array.length(); ++i)
-        if (array[i] == type)
-            return true;
-    return false;
-}
-
+// If a new block needs gravity, add it here and to the dispatch in main.glsl.
+// Mind the constraints at the top of this section.
 uint check_gravity_effect(uvec4 block) {
 
-    // Falling blocks
-    if ((block.x >> 11) == 4u) {
-        uvec4 rawInput = dataArray[neighbors[1][1][1].r].packedData;
+    // Falling blocks (type 4): s1 = slide mode
+    if ((block.r >> 11u) == 4u) {
+        uvec4 rawInput = dataArray[block.r].packedData;
         uint s1 = bitfieldExtract(rawInput.x, 16, 16);
 
-        uint effect = 0;
-        if (s1 >= 0) effect += GRAVITY_DOWN;
-        if (s1 >= 1) effect += GRAVITY_DOWN_SIDES;
-        if (s1 >= 2) effect += GRAVITY_CENTER_SIDES;
+        uint effect = GRAVITY_DOWN;
+        if (s1 >= 1u) effect |= GRAVITY_DOWN_SIDES;
+        if (s1 >= 2u) effect |= GRAVITY_CENTER_SIDES;
         return effect;
     }
 
     // Water & Droplets
-    if (block.x == 2 or block.x == 3) {
-        return GRAVITY_DOWN + GRAVITY_DOWN_SIDES + GRAVITY_CENTER_SIDES; // return 0b00001011;
+    if (block.r == 2u || block.r == 3u) {
+        return GRAVITY_DOWN | GRAVITY_DOWN_SIDES | GRAVITY_CENTER_SIDES; // 11
     }
 
     // Steam
-    if (block.x == 4) {
-        return GRAVITY_UP + GRAVITY_UP_SIDES + GRAVITY_CENTER_SIDES; // return 0b11001000;
+    if (block.r == 4u) {
+        return GRAVITY_UP | GRAVITY_UP_SIDES | GRAVITY_CENTER_SIDES; // 168
     }
 
-    return 0;
+    return 0u;
 }
 
+// Source side: a gravity block decides whether it leaves its cell this step.
+// The destination side is check_gravity_blocks (air.glslinc); both must check the same things.
 uvec4 calculate_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     uvec4 current_value = neighbors[1][1][1];
 
     uint effect = check_gravity_effect(current_value);
-    if (!effect) return current_value; // not effected by gravity
-    if (effect & GRAVITY_DOWN && neighbors[1][0][1].r == 0) return uvec4(0, 0, 0, 0);
-    if (effect & GRAVITY_UP && neighbors[1][2][1].r == 0) return uvec4(0, 0, 0, 0);
+    if (effect == 0u) return current_value; // not affected by gravity
+
+    // straight moves always win their target cell
+    if (has_gravity(effect, GRAVITY_DOWN) && neighbors[1][0][1].r == 0u) return uvec4(0u);
+    if (has_gravity(effect, GRAVITY_UP)   && neighbors[1][2][1].r == 0u) return uvec4(0u);
 
     uint perm_and_gravity_mode = get_perm_and_gravity_mode(seed);
     uint gravity_mode = perm_and_gravity_mode & GRAVITY_MASK;
-    uint perm = perm_and_gravity_mode >> 8;
+    uint perm = perm_and_gravity_mode >> 8u;
 
-    if (!(effect & gravity_mode)) return current_value;
+    if (!has_gravity(effect, gravity_mode)) return current_value;
 
-    ivec3 aux_coords = get_aux_dir(perm, gravity_mode) + ivec3(1, 1, 1);
-    uvec4 aux_block = neighbors[aux_coords.x][aux_coords.y][aux_coords.z];
+    ivec3 dir = get_aux_dir(perm, gravity_mode);
+    if (dir.y > 0) return current_value;          // going up, but not straight up: prohibited
+    if (dir == ivec3(0)) return current_value;
 
-    if (aux_block.r != 0) return current_value;
+    ivec3 target_coords = ivec3(1) + dir;
+    if (neighbors[target_coords.x][target_coords.y][target_coords.z].r != 0u) return current_value;
 
-    ivec3 above_aux_coords = aux_coords + ivec3(0,  1, 0);
-    ivec3 below_aux_coords = aux_coords + ivec3(0, -1, 0);
-    
-    if (above_aux_coords < 3) {
-        uvec4 above = neighbors[above_aux_coords.x][above_aux_coords.y-1][above_aux_coords.z]
-        above_effect = check_gravity_effect(above)
-        if (above_effect & GRAVITY_DOWN) return current_value;
+    // a block falling straight down into the target takes it
+    uvec4 above_target = neighbors[target_coords.x][target_coords.y + 1][target_coords.z];
+    if (has_gravity(check_gravity_effect(above_target), GRAVITY_DOWN)) return current_value;
+
+    // a horizontal move gives way to a block rising straight up into the target
+    // (a down-and-sideways move wins over it instead, so it doesn't need to look)
+    if (dir.y == 0) {
+        uvec4 below_target = neighbors[target_coords.x][target_coords.y - 1][target_coords.z];
+        if (has_gravity(check_gravity_effect(below_target), GRAVITY_UP)) return current_value;
     }
-    if (above_aux_coords.y > 0) {
-        uvec4 below = neighbors[below_aux_coords.x][below_aux_coords.y+1][below_aux_coords.z]
-        below_effect = check_gravity_effect(below)
-        if (below_effect & GRAVITY_UP) return current_value;
-    }
 
-    return uvec4(0, 0, 0, 0)
+    return uvec4(0u);
 }
