@@ -209,9 +209,9 @@ uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uint seed) {
     uint perm = perm_and_gravity_mode >> 8u;
 
     ivec3 dir = get_aux_dir(perm, gravity_mode);
-    if (dir.y > 0) return result;                 // going up, but not straight up: prohibited
+    if (dir.y > 0) return result;            // going up, but not straight up: prohibited
     if (dir == ivec3(0)) return result;
-    if (dir.y == 0 && rising) return result;      // 4. horizontal gives way to the rising block
+    if (dir.y == 0 && rising) return result; // 4. horizontal gives way to the rising block
 
     ivec3 src_coords = ivec3(1) - dir;
     uvec4 src_block = neighbors[src_coords.x][src_coords.y][src_coords.z];

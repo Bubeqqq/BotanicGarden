@@ -300,13 +300,13 @@ bool has_extended_sideways(uvec4[3][3][3] neighbors, uint current_spread) {
 //   - a block can't have both GRAVITY_DOWN and GRAVITY_UP,
 //   - a block with GRAVITY_UP can't have GRAVITY_DOWN_SIDES / GRAVITY_DOWN_DIAGONAL.
 
-const uint GRAVITY_DOWN            = 1u;
-const uint GRAVITY_DOWN_SIDES      = 2u;
-const uint GRAVITY_DOWN_DIAGONAL   = 4u;
-const uint GRAVITY_CENTER_SIDES    = 8u;
-const uint GRAVITY_CENTER_DIAGONAL = 16u;
-const uint GRAVITY_UP_SIDES        = 32u;
-const uint GRAVITY_UP_DIAGONAL     = 64u;
+const uint GRAVITY_DOWN            =   1u;
+const uint GRAVITY_DOWN_SIDES      =   2u;
+const uint GRAVITY_DOWN_DIAGONAL   =   4u;
+const uint GRAVITY_CENTER_SIDES    =   8u;
+const uint GRAVITY_CENTER_DIAGONAL =  16u;
+const uint GRAVITY_UP_SIDES        =  32u;
+const uint GRAVITY_UP_DIAGONAL     =  64u;
 const uint GRAVITY_UP              = 128u;
 
 const uint GRAVITY_MASK            = 255u;
