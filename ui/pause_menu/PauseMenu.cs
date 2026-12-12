@@ -64,7 +64,7 @@ public partial class PauseMenu : Panel
 		if (!IsInsideTree())
 			return;
 
-		if (@event.IsActionPressed("ui_cancel"))
+		if (@event.IsActionPressed("sim_menu_close"))
 		{
 			if (_unsavedDialog.Visible)
 				_unsavedDialog.Hide();

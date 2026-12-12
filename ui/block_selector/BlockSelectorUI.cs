@@ -60,7 +60,7 @@ public partial class BlockSelectorUI : Control
 
 	public override void _Input(InputEvent @event)
 	{
-		if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo && keyEvent.Keycode == Key.Tab)
+		if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo && keyEvent.Keycode == Key.Alt)
 		{
 			ToggleUI();
 		}
@@ -88,7 +88,7 @@ public partial class BlockSelectorUI : Control
 
 		if (!FileAccess.FileExists(AuxJsonPath))
 		{
-			GD.PrintErr($"Nie znaleziono pliku: {AuxJsonPath}");
+			GD.PrintErr($"File not found: {AuxJsonPath}");
 			_auxData = new VoxelAuxData();
 			return;
 		}

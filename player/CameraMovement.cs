@@ -12,7 +12,7 @@ public partial class CameraMovement : CharacterBody3D
     public bool IsUiOpen = false;
     [Export] public float Speed = 5;
     [Export] public WorldRender worldRender;
-    
+    [Export] public MarginContainer selectedBlockPanel;
     [Export] public float Sensitivity = 0.005f;
     [Export] public int InteractionRadius = 10;
     [Export] public float InteractionDensity = 0.5f;
@@ -23,6 +23,7 @@ public partial class CameraMovement : CharacterBody3D
     [Export] public Label RadiusLabel;
     [Export] public Label DensityLabel;
 
+    private bool _displayHighlightRay = true;
     private Camera3D _camera;
     private float _exactRadius;
     private bool _transparentSoils = false;
@@ -94,23 +95,6 @@ public partial class CameraMovement : CharacterBody3D
         bool uiNeedsUpdate = false;
         float fDelta = (float)delta;
 
-        if (Input.IsActionJustPressed("i"))
-        {
-            EmitSignal(SignalName.ExpandChunks);
-        }
-        if (Input.IsActionJustPressed("k"))
-        {
-            EmitSignal(SignalName.ShrinkChunks);
-        }
-        if (Input.IsActionJustPressed("o"))
-        {
-            EmitSignal(SignalName.ExpandVoxels);
-        }
-        if (Input.IsActionJustPressed("l"))
-        {
-            EmitSignal(SignalName.ShrinkVoxels);
-        }
-
         if (Input.IsActionJustPressed("Transparent_Soil"))
         {
             _transparentSoils = !_transparentSoils;
@@ -165,15 +149,27 @@ public partial class CameraMovement : CharacterBody3D
             InteractionDensity = Mathf.Max(0.0f, InteractionDensity);
             uiNeedsUpdate = true;
         }
+        if (Input.IsActionJustPressed("change_ui_visibility"))
+        {
+            _displayHighlightRay = !_displayHighlightRay;
+            selectedBlockPanel.Visible = !selectedBlockPanel.Visible;
+        }
 
         if (uiNeedsUpdate)
         {
             UpdateUI();
         }
-        if (worldRender != null)
+        if (worldRender != null )
         {
             Vector3 rayDir = -_camera.GlobalTransform.Basis.Z.Normalized();
-            worldRender.UpdateHighlightRay(_camera.GlobalPosition, rayDir, 20.0f, InteractionRadius);
+            if(!_displayHighlightRay)
+            {
+                worldRender.UpdateHighlightRay(_camera.GlobalPosition, rayDir, 0.0f, InteractionRadius);
+            }
+            else 
+            {
+                worldRender.UpdateHighlightRay(_camera.GlobalPosition, rayDir, 20.0f, InteractionRadius);
+            }
         }
     }
 
