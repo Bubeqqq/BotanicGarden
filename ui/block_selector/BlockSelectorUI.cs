@@ -24,7 +24,7 @@ public partial class BlockSelectorUI : Control
 {
 	[Export] public string AuxJsonPath = "voxel_data/voxel_editor_aux.json";
 	[Export] public CameraMovement CameraController;
-
+	[Export] public HotbarUI Hotbar;
 	[Export] public ItemList TypesList;
 	[Export] public ItemList GroupsList;
 	[Export] public ItemList BlocksList;
@@ -50,17 +50,13 @@ public partial class BlockSelectorUI : Control
 		BlocksList.ItemSelected += OnBlockSelected;
 
 		PopulateTypes();
-		
+
 		Visible = false;
-		if (CameraController != null)
-		{
-			UpdateCameraBlockSelection(CameraController.SelectedVoxelIndex);
-		}
 	}
 
 	public override void _Input(InputEvent @event)
 	{
-		if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo && keyEvent.Keycode == Key.Tab)
+		if (@event is InputEventKey keyEvent && keyEvent.Pressed && !keyEvent.Echo && keyEvent.Keycode == Key.Alt)
 		{
 			ToggleUI();
 		}
@@ -72,6 +68,7 @@ public partial class BlockSelectorUI : Control
 
 		if (Visible)
 		{
+			CameraController.ChangeUiVisibility(true);
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 			if (CameraController != null) CameraController.IsUiOpen = true;
 		}
@@ -88,7 +85,7 @@ public partial class BlockSelectorUI : Control
 
 		if (!FileAccess.FileExists(AuxJsonPath))
 		{
-			GD.PrintErr($"Nie znaleziono pliku: {AuxJsonPath}");
+			GD.PrintErr($"File not found: {AuxJsonPath}");
 			_auxData = new VoxelAuxData();
 			return;
 		}
@@ -115,14 +112,17 @@ public partial class BlockSelectorUI : Control
 
 			if (indices == null || indices.Count == 0) continue;
 
-			uint type = GetVoxelType(indices[0]);
+			List<ushort> validIndices = indices.FindAll(idx => GetVoxelType(idx) != 0);
+			if (validIndices.Count == 0) continue;
+
+			uint type = GetVoxelType(validIndices[0]);
 
 			if (!_hierarchy.ContainsKey(type))
 				_hierarchy[type] = new Dictionary<string, List<ushort>>();
 
-			_hierarchy[type][groupName] = new List<ushort>(indices);
+			_hierarchy[type][groupName] = validIndices;
 
-			foreach (var idx in indices)
+			foreach (var idx in validIndices)
 				groupedVoxels.Add(idx);
 		}
 
@@ -130,9 +130,11 @@ public partial class BlockSelectorUI : Control
 		{
 			if (ushort.TryParse(kvp.Key, out ushort index))
 			{
+				uint type = GetVoxelType(index);
+				if (type == 0) continue;
+
 				if (!groupedVoxels.Contains(index))
 				{
-					uint type = GetVoxelType(index);
 					if (!_hierarchy.ContainsKey(type))
 						_hierarchy[type] = new Dictionary<string, List<ushort>>();
 
@@ -151,7 +153,7 @@ public partial class BlockSelectorUI : Control
 		TypesList.Clear();
 		_displayedTypes.Clear();
 
-		for (uint t = 0; t < 32; t++)
+		for (uint t = 1; t < 32; t++)
 		{
 			string typeName = _auxData.TypeNames.TryGetValue(t.ToString(), out string name) ? name : "";
 
@@ -231,15 +233,21 @@ public partial class BlockSelectorUI : Control
 	}
 	private void UpdateCameraBlockSelection(ushort voxelIndex)
 	{
-		if (CameraController == null) return;
-
 		string voxelName = _auxData.VoxelNames.TryGetValue(voxelIndex.ToString(), out string name)
 			? name
 			: $"Block #{voxelIndex}";
 
 		Color voxelColor = GetVoxelColor(voxelIndex);
 
-		CameraController.SetSelectedBlock(voxelIndex, voxelName, voxelColor);
+		if (Hotbar != null)
+		{
+			Hotbar.AssignBlockToCurrentSlot(voxelIndex, voxelName, voxelColor);
+		}
+		else if (CameraController != null)
+		{
+			CameraController.SetSelectedBlock(voxelIndex, voxelName, voxelColor);
+		}
+
 		GD.Print($"Selected block: {voxelName} ({voxelIndex})");
 	}
 

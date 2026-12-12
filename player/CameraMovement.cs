@@ -6,13 +6,13 @@ namespace BotanicGarden.Player;
 
 public partial class CameraMovement : CharacterBody3D
 {
-    [Export] public ushort SelectedVoxelIndex = 4100;
     [Export] public ColorRect SelectedBlockColor;
     [Export] public Label SelectedBlockLabel;
     public bool IsUiOpen = false;
     [Export] public float Speed = 5;
     [Export] public WorldRender worldRender;
-    
+    [Export] public MarginContainer selectedBlockPanel;
+    [Export] public MarginContainer hotbarPanel;
     [Export] public float Sensitivity = 0.005f;
     [Export] public int InteractionRadius = 10;
     [Export] public float InteractionDensity = 0.5f;
@@ -22,7 +22,9 @@ public partial class CameraMovement : CharacterBody3D
 
     [Export] public Label RadiusLabel;
     [Export] public Label DensityLabel;
+    public ushort? SelectedVoxelIndex { get; private set; } = null;
 
+    private bool _displayHighlightRay = true;
     private Camera3D _camera;
     private float _exactRadius;
     private bool _transparentSoils = false;
@@ -94,23 +96,6 @@ public partial class CameraMovement : CharacterBody3D
         bool uiNeedsUpdate = false;
         float fDelta = (float)delta;
 
-        if (Input.IsActionJustPressed("i"))
-        {
-            EmitSignal(SignalName.ExpandChunks);
-        }
-        if (Input.IsActionJustPressed("k"))
-        {
-            EmitSignal(SignalName.ShrinkChunks);
-        }
-        if (Input.IsActionJustPressed("o"))
-        {
-            EmitSignal(SignalName.ExpandVoxels);
-        }
-        if (Input.IsActionJustPressed("l"))
-        {
-            EmitSignal(SignalName.ShrinkVoxels);
-        }
-
         if (Input.IsActionJustPressed("Transparent_Soil"))
         {
             _transparentSoils = !_transparentSoils;
@@ -165,26 +150,42 @@ public partial class CameraMovement : CharacterBody3D
             InteractionDensity = Mathf.Max(0.0f, InteractionDensity);
             uiNeedsUpdate = true;
         }
+        if (Input.IsActionJustPressed("change_ui_visibility"))
+        {
+            ChangeUiVisibility(!_displayHighlightRay);
+        }
 
         if (uiNeedsUpdate)
         {
             UpdateUI();
         }
-        if (worldRender != null)
+        if (worldRender != null )
         {
             Vector3 rayDir = -_camera.GlobalTransform.Basis.Z.Normalized();
-            worldRender.UpdateHighlightRay(_camera.GlobalPosition, rayDir, 20.0f, InteractionRadius);
+            if(!_displayHighlightRay)
+            {
+                worldRender.UpdateHighlightRay(_camera.GlobalPosition, rayDir, 0.0f, InteractionRadius);
+            }
+            else 
+            {
+                worldRender.UpdateHighlightRay(_camera.GlobalPosition, rayDir, 20.0f, InteractionRadius);
+            }
         }
     }
-
+    public void ChangeUiVisibility(bool visibility)
+    {
+        _displayHighlightRay = visibility;
+        selectedBlockPanel.Visible = visibility;
+        hotbarPanel.Visible = visibility;
+    }
     public override void _Ready()
     {
         Input.SetMouseMode(Input.MouseModeEnum.Captured);
-        
+
         _camera = GetNode<Node3D>("Camera3D") as Camera3D;
         _exactRadius = InteractionRadius;
         UpdateUI();
-
+        SetSelectedBlock(null);
     }
     private void UpdateUI()
     {
@@ -221,19 +222,36 @@ public partial class CameraMovement : CharacterBody3D
             }
             else if (mouseButton.ButtonIndex == MouseButton.Right)
             {
-                worldRender.RequestGpuRaycast(startPos, rayDir, interactionRange, SelectedVoxelIndex, InteractionRadius, InteractionDensity); 
-                GD.Print($"Clicked right - AoE Place (Index: {SelectedVoxelIndex})");
+                if (SelectedVoxelIndex.HasValue)
+                {
+                    worldRender.RequestGpuRaycast(startPos, rayDir, interactionRange, SelectedVoxelIndex.Value, InteractionRadius, InteractionDensity);
+                    GD.Print($"Clicked right - AoE Place (Index: {SelectedVoxelIndex.Value})");
+                }
             }
         }
     }
-    public void SetSelectedBlock(ushort index, string blockName, Color blockColor)
+    public void SetSelectedBlock(ushort? index, string blockName = "", Color? blockColor = null)
     {
         SelectedVoxelIndex = index;
 
-        if (SelectedBlockLabel != null)
-            SelectedBlockLabel.Text = $"{blockName} ({index})";
+        if (index.HasValue)
+        {
+            if (SelectedBlockLabel != null)
+                SelectedBlockLabel.Text = $"{blockName} ({index.Value})";
 
-        if (SelectedBlockColor != null)
-            SelectedBlockColor.Color = blockColor;
+            if (SelectedBlockColor != null)
+            {
+                SelectedBlockColor.Visible = true;
+                SelectedBlockColor.Color = blockColor ?? Colors.Black;
+            }
+        }
+        else
+        {
+            if (SelectedBlockLabel != null)
+                SelectedBlockLabel.Text = "Empty";
+
+            if (SelectedBlockColor != null)
+                SelectedBlockColor.Visible = false;
+        }
     }
 }
