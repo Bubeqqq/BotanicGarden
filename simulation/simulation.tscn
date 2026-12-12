@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://caq52081cvnew" path="res://analysis/MaturityHistogram.cs" id="6_of0dj"]
 [ext_resource type="Shader" uid="uid://ch3dakk0y77ta" path="res://simulation/sky_shader/simple_sky_shader.gdshader" id="7_3bcky"]
 [ext_resource type="Script" uid="uid://cjvcdoi1frlv1" path="res://ui/pause_menu/PauseMenu.cs" id="7_of0dj"]
+[ext_resource type="Script" uid="uid://d2i58mtaskj31" path="res://ui/item_bar/HotbarUI.cs" id="8_r5sx4"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glbon"]
 bg_color = Color(0, 0.8392157, 0.4392157, 0.84313726)
@@ -55,13 +56,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5194893, 0)
 script = ExtResource("1_nsnmm")
 WorldEnv = NodePath("WorldEnvironment")
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=1958936380 node_paths=PackedStringArray("SelectedBlockColor", "SelectedBlockLabel", "worldRender", "selectedBlockPanel", "RadiusLabel", "DensityLabel")]
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1958936380 node_paths=PackedStringArray("SelectedBlockColor", "SelectedBlockLabel", "worldRender", "selectedBlockPanel", "hotbarPanel", "RadiusLabel", "DensityLabel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
 script = ExtResource("2_qcdiq")
 SelectedBlockColor = NodePath("CanvasLayer/MarginContainer/VBoxContainer/HBoxContainer/AspectRatioContainer/SelectedBlockColor")
 SelectedBlockLabel = NodePath("CanvasLayer/MarginContainer/VBoxContainer/HBoxContainer/SelectedBlockLabel")
 worldRender = NodePath("..")
 selectedBlockPanel = NodePath("CanvasLayer/MarginContainer")
+hotbarPanel = NodePath("CanvasLayer/ItemBarContainer")
 Sensitivity = 0.002
 RadiusLabel = NodePath("CanvasLayer/MarginContainer/VBoxContainer/RadiusLabel")
 DensityLabel = NodePath("CanvasLayer/MarginContainer/VBoxContainer/DensityLabel")
@@ -114,7 +116,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 2
 
-[node name="BlockSelectorUI" type="PanelContainer" parent="Player/CanvasLayer" unique_id=589345985 node_paths=PackedStringArray("CameraController", "TypesList", "GroupsList", "BlocksList")]
+[node name="BlockSelectorUI" type="PanelContainer" parent="Player/CanvasLayer" unique_id=589345985 node_paths=PackedStringArray("CameraController", "Hotbar", "TypesList", "GroupsList", "BlocksList")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -122,6 +124,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_brcob")
 CameraController = NodePath("../..")
+Hotbar = NodePath("../ItemBarContainer/HBoxContainer")
 TypesList = NodePath("HBoxContainer/TypesList")
 GroupsList = NodePath("HBoxContainer/GroupsList")
 BlocksList = NodePath("HBoxContainer/BlocksList")
@@ -299,6 +302,24 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
 text = "Back to Menu"
 
 [node name="UnsavedDialog" type="ConfirmationDialog" parent="Player/CanvasLayer/PausePanel" unique_id=34073266]
+
+[node name="ItemBarContainer" type="MarginContainer" parent="Player/CanvasLayer" unique_id=1343592435]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = -40.0
+offset_right = 20.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_bottom = 15
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Player/CanvasLayer/ItemBarContainer" unique_id=1536391784 node_paths=PackedStringArray("CameraController")]
+layout_mode = 2
+script = ExtResource("8_r5sx4")
+CameraController = NodePath("../../..")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=931127614]
 environment = SubResource("Environment_qgop2")

@@ -6,13 +6,13 @@ namespace BotanicGarden.Player;
 
 public partial class CameraMovement : CharacterBody3D
 {
-    [Export] public ushort SelectedVoxelIndex = 4100;
     [Export] public ColorRect SelectedBlockColor;
     [Export] public Label SelectedBlockLabel;
     public bool IsUiOpen = false;
     [Export] public float Speed = 5;
     [Export] public WorldRender worldRender;
     [Export] public MarginContainer selectedBlockPanel;
+    [Export] public MarginContainer hotbarPanel;
     [Export] public float Sensitivity = 0.005f;
     [Export] public int InteractionRadius = 10;
     [Export] public float InteractionDensity = 0.5f;
@@ -22,6 +22,7 @@ public partial class CameraMovement : CharacterBody3D
 
     [Export] public Label RadiusLabel;
     [Export] public Label DensityLabel;
+    public ushort? SelectedVoxelIndex { get; private set; } = null;
 
     private bool _displayHighlightRay = true;
     private Camera3D _camera;
@@ -151,8 +152,7 @@ public partial class CameraMovement : CharacterBody3D
         }
         if (Input.IsActionJustPressed("change_ui_visibility"))
         {
-            _displayHighlightRay = !_displayHighlightRay;
-            selectedBlockPanel.Visible = !selectedBlockPanel.Visible;
+            ChangeUiVisibility(!_displayHighlightRay);
         }
 
         if (uiNeedsUpdate)
@@ -172,15 +172,20 @@ public partial class CameraMovement : CharacterBody3D
             }
         }
     }
-
+    public void ChangeUiVisibility(bool visibility)
+    {
+        _displayHighlightRay = visibility;
+        selectedBlockPanel.Visible = visibility;
+        hotbarPanel.Visible = visibility;
+    }
     public override void _Ready()
     {
         Input.SetMouseMode(Input.MouseModeEnum.Captured);
-        
+
         _camera = GetNode<Node3D>("Camera3D") as Camera3D;
         _exactRadius = InteractionRadius;
         UpdateUI();
-
+        SetSelectedBlock(null);
     }
     private void UpdateUI()
     {
@@ -217,19 +222,36 @@ public partial class CameraMovement : CharacterBody3D
             }
             else if (mouseButton.ButtonIndex == MouseButton.Right)
             {
-                worldRender.RequestGpuRaycast(startPos, rayDir, interactionRange, SelectedVoxelIndex, InteractionRadius, InteractionDensity); 
-                GD.Print($"Clicked right - AoE Place (Index: {SelectedVoxelIndex})");
+                if (SelectedVoxelIndex.HasValue)
+                {
+                    worldRender.RequestGpuRaycast(startPos, rayDir, interactionRange, SelectedVoxelIndex.Value, InteractionRadius, InteractionDensity);
+                    GD.Print($"Clicked right - AoE Place (Index: {SelectedVoxelIndex.Value})");
+                }
             }
         }
     }
-    public void SetSelectedBlock(ushort index, string blockName, Color blockColor)
+    public void SetSelectedBlock(ushort? index, string blockName = "", Color? blockColor = null)
     {
         SelectedVoxelIndex = index;
 
-        if (SelectedBlockLabel != null)
-            SelectedBlockLabel.Text = $"{blockName} ({index})";
+        if (index.HasValue)
+        {
+            if (SelectedBlockLabel != null)
+                SelectedBlockLabel.Text = $"{blockName} ({index.Value})";
 
-        if (SelectedBlockColor != null)
-            SelectedBlockColor.Color = blockColor;
+            if (SelectedBlockColor != null)
+            {
+                SelectedBlockColor.Visible = true;
+                SelectedBlockColor.Color = blockColor ?? Colors.Black;
+            }
+        }
+        else
+        {
+            if (SelectedBlockLabel != null)
+                SelectedBlockLabel.Text = "Empty";
+
+            if (SelectedBlockColor != null)
+                SelectedBlockColor.Visible = false;
+        }
     }
 }
