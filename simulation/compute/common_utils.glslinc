@@ -1,5 +1,13 @@
 // GLOBAL
 
+uint get_type(uint index){
+    return (index >> 11u) & 0x1Fu;
+}
+
+uint get_type(uvec4 voxel){
+    return (voxel.r >> 11u) & 0x1Fu;
+}
+
 uvec4 check_voxels_on_Y_axis(int y, uint index, uvec4[3][3][3] neighbors){
     for(int x = 0; x < 3; x++){
         for(int z = 0; z < 3; z++){
@@ -87,20 +95,309 @@ FlowerData get_flower_data(uint index) {
 
 // SOIL
 
+// Description - Returns first bit of a_channel. 
+//
+// Params : 
+// a_channel - soil.a
+//
+// Returns - first bit of a_channel
 uint is_soil_next_to_seed(uint a_channel) {
     return bitfieldExtract(a_channel, 0, 1);
 }
 
+// Description - Returns Last 15 bits of a_channel
+//
+// Params : 
+// a_channel - soil.a
+//
+// Returns - Value of a water in soil
 uint get_soil_water(uint a_channel) {
     return bitfieldExtract(a_channel, 1, 15);
 }
 
+// Description - packs seed for the first bit, and water for the next 15 bits
+//
+// Params : 
+// seed
+// water
+//
+// Returns - value ready to input for a channel
 uint pack_soil_a_canal(uint seed, uint water) {
     return (seed & 1u) | ((min(water, 32767u) & 0x7FFFu) << 1u);
 }
 
-// FLOWERS
+// Description - Sets last 15 bits to water value
+//
+// Params : 
+// a_channel - soil.a
+// water - value
+//
+// Returns - value ready to input for a channel
+uint set_only_water_in_canal(uint a_channel, uint water){
+    uint seed = is_soil_next_to_seed(a_channel);
+    return pack_soil_a_canal(seed, water);
+}
 
+
+// Description - Seach for a soil with requiered water level
+//
+// Params : 
+// neighboars - voxels to search
+// water_level - minimal water level
+//
+// Returns - founded voxel
+uvec4 search_for_soil_with_water(uvec4[3][3][3] neighbors, uint water_level) {
+    for (int x = 0; x < 3; x++) {
+        for (int y = 0; y < 3; y++) {
+            for (int z = 0; z < 3; z++) {
+                if (get_type(neighbors[x][y][z]) == 3u && get_soil_water(neighbors[1][1][1].a) >= water_level) {
+                    return neighbors[1][1][1];
+                }
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+
+//
+// PLANT CORE & BIT PACKING
+// // Description - Searches the 4 cardinal neighbors on layer y for a stalk (s0 == 1 or 2).
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// along_x - out flag set to true if stalk was found along X axis
+// dir_to_stalk - out (dx, dz) direction offset toward the stalk
+//
+// Returns - matching stalk voxel RGBA, or uvec4(0u) if none found.
+
+// Description - Checks if a voxel is a plant (type 2) matching a specific part subtype.
+//
+// Params : 
+// voxel - target voxel RGBA
+// target_s0 - plant part ID (0..6)
+//
+// Returns - true if voxel is a plant with matching s0, false otherwise.
+bool is_flower_sub(uvec4 voxel, uint target_s0) {
+    uint type = (voxel.r >> 11u) & 0x1Fu;
+    if (type != 2u) return false;
+    uint s0 = bitfieldExtract(dataArray[voxel.r].packedData.x, 0, 16);
+    return s0 == target_s0;
+}
+
+// Description - Extracts plant height or root depth (bits 0..7) from the B channel.
+//
+// Params : 
+// b_channel - packed plant size value
+//
+// Returns - unpacked height/depth value (0..255).
+uint get_plant_height(uint b_channel) {
+    return bitfieldExtract(b_channel, 0, 8);
+}
+
+// Description - Extracts horizontal spread, petal radius, or root width (bits 8..15) from the B channel.
+//
+// Params : 
+// b_channel - packed plant size value
+//
+// Returns - unpacked spread/width value (0..255).
+uint get_plant_spread(uint b_channel) {
+    return bitfieldExtract(b_channel, 8, 8);
+}
+
+// Description - Packs height (low 8 bits) and spread (high 8 bits) into a single B channel value.
+//
+// Params : 
+// height - vertical size/depth (clamped to 255)
+// spread - horizontal offset/width (clamped to 255)
+//
+// Returns - 16-bit packed plant size value.
+uint pack_plant_size(uint height, uint spread) {
+    return (min(height, 255u) & 0xFFu) | ((min(spread, 255u) & 0xFFu) << 8u);
+}
+
+// 
+// PLANT SEARCH HELPERS
+// 
+
+// Description - Finds the first plant voxel with subtype s0 on a 3x3 horizontal layer.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// s0 - target plant part ID
+//
+// Returns - matching voxel RGBA, or uvec4(0u) if none found.
+uvec4 search_for_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(is_flower_sub(neighbors[x][y][z], s0)){
+                return neighbors[x][y][z];
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+// Description - Finds the first plant voxel matching either s0 or s0_2 on a 3x3 horizontal layer.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// s0 - first accepted plant part ID
+// s0_2 - second accepted plant part ID
+//
+// Returns - matching voxel RGBA, or uvec4(0u) if none found.
+uvec4 search_for_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(is_flower_sub(neighbors[x][y][z], s0) || is_flower_sub(neighbors[x][y][z], s0_2)){
+                return neighbors[x][y][z];
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+// Description - Finds the first plant voxel with subtype s0 and at least water_level in channel A on layer y.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// s0 - target plant part ID
+// water_level - minimum required value in channel A
+//
+// Returns - matching voxel RGBA, or uvec4(0u) if none found.
+uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint water_level){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(is_flower_sub(neighbors[x][y][z], s0) && neighbors[x][y][z].a >= water_level){
+                return neighbors[x][y][z];
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+// Description - Searches the 4 cardinal neighbors on layer y for a plant voxel with subtype s0.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// s0 - target plant part ID
+//
+// Returns - matching voxel RGBA, or uvec4(0u) if none found.
+uvec4 search_flower_sideways(uvec4[3][3][3] neighbors, int y, uint s0) {
+    const ivec2 dirs[4] = ivec2[4](ivec2(0, 1), ivec2(2, 1), ivec2(1, 0), ivec2(1, 2));
+    for (int i = 0; i < 4; i++) {
+        uvec4 cand = neighbors[dirs[i].x][y][dirs[i].y];
+        if (is_flower_sub(cand, s0)) {
+            return cand;
+        }
+    }
+    return uvec4(0u);
+}
+
+// Description - Searches the 4 cardinal neighbors on layer y for a stalk (s0 == 1 or 2).
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// along_x - out flag set to true if stalk was found along X axis
+// dir_to_stalk - out (dx, dz) direction offset toward the stalk
+//
+// Returns - matching stalk voxel RGBA, or uvec4(0u) if none found.
+uvec4 search_stalk_sideways(uvec4[3][3][3] neighbors, int y, out bool along_x, out ivec2 dir_to_stalk) {
+    const ivec2 dirs[4] = ivec2[4](ivec2(0, 1), ivec2(2, 1), ivec2(1, 0), ivec2(1, 2));
+    for (int i = 0; i < 4; i++) {
+        uvec4 cand = neighbors[dirs[i].x][y][dirs[i].y];
+        if (is_flower_sub(cand, 1u) || is_flower_sub(cand, 2u)) {
+            along_x = (i < 2);
+            dir_to_stalk = ivec2(dirs[i].x - 1, dirs[i].y - 1);
+            return cand;
+        }
+    }
+    along_x = false;
+    dir_to_stalk = ivec2(0, 0);
+    return uvec4(0u);
+}
+
+// Description - Checks if a branch continued outward into any cardinal neighbor on layer y = 1.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// current_spread - spread value of the center voxel
+//
+// Returns - true if a cardinal neighbor is a stalk with spread == current_spread + 1, false otherwise.
+bool has_extended_sideways(uvec4[3][3][3] neighbors, uint current_spread) {
+    const ivec2 dirs[4] = ivec2[4](ivec2(0, 1), ivec2(2, 1), ivec2(1, 0), ivec2(1, 2));
+    for (int i = 0; i < 4; i++) {
+        uvec4 cand = neighbors[dirs[i].x][1][dirs[i].y];
+        if ((is_flower_sub(cand, 1u) || is_flower_sub(cand, 2u)) &&
+            get_plant_spread(cand.b) == current_spread + 1u) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// 
+// PLANT COUNTING HELPERS
+// 
+
+// Description - Counts all plant voxels with subtype s0 inside the full 3x3x3 neighborhood.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// s0 - target plant part ID
+//
+// Returns - total number of matching voxels in the 3x3x3 box.
+uint count_flower_in_box(uvec4[3][3][3] neighbors, uint s0) {
+    uint count = 0u;
+    for (int x = 0; x < 3; x++) {
+        for (int y = 0; y < 3; y++) {
+            for (int z = 0; z < 3; z++) {
+                if (is_flower_sub(neighbors[x][y][z], s0)) {
+                    count++;
+                }
+            }
+        }
+    }
+    return count;
+}
+
+// Description - Counts plant voxels matching either s0 or s0_2 on a 3x3 horizontal layer.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// s0 - first accepted plant part ID
+// s0_2 - second accepted plant part ID
+//
+// Returns - number of matching voxels on layer y.
+uint count_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2) {
+    uint count = 0u;
+    for (int x = 0; x < 3; x++) {
+        for (int z = 0; z < 3; z++) {
+            if (is_flower_sub(neighbors[x][y][z], s0) || is_flower_sub(neighbors[x][y][z], s0_2)) {
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
+// 
+// ROOTS & SOIL TERRITORY HELPERS
+// 
+
+// Description - Finds the first root voxel (type 2, s0 == 5 or 6) in the 3x3x3 neighborhood, excluding center.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+//
+// Returns - matching root voxel RGBA, or uvec4(0u) if none found.
 uvec4 is_root_nearby(uvec4[3][3][3] neighbors){
     for (int x = 0; x < 3; x++) {
         for (int y = 0; y < 3; y++) {
@@ -108,12 +405,12 @@ uvec4 is_root_nearby(uvec4[3][3][3] neighbors){
                 if(x == 1 && y == 1 && z == 1){
                     continue;
                 }
-                
+
                 uint r = neighbors[x][y][z].r;
                 uint type = (r >> 11) & 0x1F;
                 if(type == 2){
                     uint s0 = get_flower_data(r).s0;
-                    
+
                     if(s0 == 5 || s0 == 6){
                         return neighbors[x][y][z];
                     }
@@ -121,10 +418,16 @@ uvec4 is_root_nearby(uvec4[3][3][3] neighbors){
             }
         }
     }
-    
+
     return uvec4(0u);
 }
 
+// Description - Finds the neighboring soil voxel (type 3, g > 1) with the highest territory strength (channel B), excluding center.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+//
+// Returns - strongest territory soil voxel RGBA, or uvec4(0u) if none found.
 uvec4 is_soil_territory_nearby(uvec4[3][3][3] neighbors) {
     uvec4 best = uvec4(0u);
     uint best_b = 0u;
@@ -150,6 +453,13 @@ uvec4 is_soil_territory_nearby(uvec4[3][3][3] neighbors) {
     return best;
 }
 
+// Description - Finds the neighboring soil voxel matching territory_index (channel G) with the highest strength (channel B), excluding center.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// territory_index - required territory/species ID in channel G
+//
+// Returns - strongest matching territory soil voxel RGBA, or uvec4(0u) if none found.
 uvec4 is_soil_territory_nearby(uvec4[3][3][3] neighbors, uint territory_index) {
     uvec4 best = uvec4(0u);
     uint best_b = 0u;
@@ -173,111 +483,6 @@ uvec4 is_soil_territory_nearby(uvec4[3][3][3] neighbors, uint territory_index) {
     }
 
     return best;
-}
-
-bool is_flower_sub(uvec4 voxel, uint target_s0) {
-    uint type = (voxel.r >> 11u) & 0x1Fu;
-    if (type != 2u) return false;
-    uint s0 = bitfieldExtract(dataArray[voxel.r].packedData.x, 0, 16);
-    return s0 == target_s0;
-}
-
-uvec4 search_for_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0){
-    for(int x = 0; x < 3; x++){
-        for(int z = 0; z < 3; z++){
-            if(is_flower_sub(neighbors[x][y][z], s0)){
-                return neighbors[x][y][z];
-            }
-        }
-    }
-    return uvec4(0u);
-}
-
-uvec4 search_for_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2){
-    for(int x = 0; x < 3; x++){
-        for(int z = 0; z < 3; z++){
-            if(is_flower_sub(neighbors[x][y][z], s0) || is_flower_sub(neighbors[x][y][z], s0_2)){
-                return neighbors[x][y][z];
-            }
-        }
-    }
-    return uvec4(0u);
-}
-
-uint count_flower_in_box(uvec4[3][3][3] neighbors, uint s0) {
-    uint count = 0u;
-    for (int x = 0; x < 3; x++) {
-        for (int y = 0; y < 3; y++) {
-            for (int z = 0; z < 3; z++) {
-                if (is_flower_sub(neighbors[x][y][z], s0)) {
-                    count++;
-                }
-            }
-        }
-    }
-    return count;
-}
-
-uint count_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2) {
-    uint count = 0u;
-    for (int x = 0; x < 3; x++) {
-        for (int z = 0; z < 3; z++) {
-            if (is_flower_sub(neighbors[x][y][z], s0) || is_flower_sub(neighbors[x][y][z], s0_2)) {
-                count++;
-            }
-        }
-    }
-    return count;
-}
-
-uvec4 search_flower_sideways(uvec4[3][3][3] neighbors, int y, uint s0) {
-    const ivec2 dirs[4] = ivec2[4](ivec2(0, 1), ivec2(2, 1), ivec2(1, 0), ivec2(1, 2));
-    for (int i = 0; i < 4; i++) {
-        uvec4 cand = neighbors[dirs[i].x][y][dirs[i].y];
-        if (is_flower_sub(cand, s0)) {
-            return cand;
-        }
-    }
-    return uvec4(0u);
-}
-
-uvec4 search_stalk_sideways(uvec4[3][3][3] neighbors, int y, out bool along_x, out ivec2 dir_to_stalk) {
-    const ivec2 dirs[4] = ivec2[4](ivec2(0, 1), ivec2(2, 1), ivec2(1, 0), ivec2(1, 2));
-    for (int i = 0; i < 4; i++) {
-        uvec4 cand = neighbors[dirs[i].x][y][dirs[i].y];
-        if (is_flower_sub(cand, 1u) || is_flower_sub(cand, 2u)) {
-            along_x = (i < 2);
-            dir_to_stalk = ivec2(dirs[i].x - 1, dirs[i].y - 1);
-            return cand;
-        }
-    }
-    along_x = false;
-    dir_to_stalk = ivec2(0, 0);
-    return uvec4(0u);
-}
-
-uint get_plant_height(uint b_channel) {
-    return bitfieldExtract(b_channel, 0, 8);
-}
-
-uint get_plant_spread(uint b_channel) {
-    return bitfieldExtract(b_channel, 8, 8);
-}
-
-uint pack_plant_size(uint height, uint spread) {
-    return (min(height, 255u) & 0xFFu) | ((min(spread, 255u) & 0xFFu) << 8u);
-}
-
-bool has_extended_sideways(uvec4[3][3][3] neighbors, uint current_spread) {
-    const ivec2 dirs[4] = ivec2[4](ivec2(0, 1), ivec2(2, 1), ivec2(1, 0), ivec2(1, 2));
-    for (int i = 0; i < 4; i++) {
-        uvec4 cand = neighbors[dirs[i].x][1][dirs[i].y];
-        if ((is_flower_sub(cand, 1u) || is_flower_sub(cand, 2u)) &&
-            get_plant_spread(cand.b) == current_spread + 1u) {
-            return true;
-        }
-    }
-    return false;
 }
 
 // Gravity

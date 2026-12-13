@@ -16,7 +16,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 
         if (cd.s2 != 0u && can_place_petal && r < bloom_speed) {
             new_value.r = cd.s2;
-            new_value.g = center_any.g; // Free 
+            new_value.g = center_any.g; // Unique index of flower
             new_value.b = pack_plant_size(get_plant_height(center_any.b), 1u); // Setting distance to center to 1
             new_value.a = center_any.a; // Free
             return new_value;
@@ -31,7 +31,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 
         if (cd.s2 != 0u && crown_height >= 2u && r < bloom_speed) {
             new_value.r = cd.s2;
-            new_value.g = center_up.g; // Free
+            new_value.g = center_up.g; // Unique index of flower
             new_value.b = pack_plant_size(get_plant_height(center_up.b), 1u); // Distance to center set to 1
             new_value.a = center_up.a; // Free
             return new_value;
@@ -47,7 +47,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 
         if (ld.s2 != 0u && current_radius < max_radius && count_flower_on_Y_axis(neighbors, 1, 4u, 4u) <= 2u && r < leaf_speed) {
             new_value.r = ld.s2;
-            new_value.g = side_leaf.g; // Free
+            new_value.g = side_leaf.g; // Unique index of flower
             new_value.b = pack_plant_size(get_plant_height(side_leaf.b), current_radius + 1u); // Adding the distance
             new_value.a = side_leaf.a; // Free
             return new_value;
@@ -66,14 +66,14 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
             if (current_height >= max_height) { // Can't grow taller
                 if (sd.s3 != 0u && count_flower_in_box(neighbors, 3u) == 0u && r < grow_speed) { // check for generating the flower center
                     new_value.r = sd.s3;
-                    new_value.g = bottom_voxel.g; // Free
+                    new_value.g = bottom_voxel.g; // Unique index of flower
                     new_value.b = pack_plant_size(current_height + 1u, 0u);
                     new_value.a = bottom_voxel.a; // Free
                     return new_value;
                 }
             } else if (r < grow_speed && count_flower_on_Y_axis(neighbors, 1, 1u, 2u) == 0u) { // check for growing the stalk
                 new_value.r = bottom_voxel.r;
-                new_value.g = bottom_voxel.g; // Free
+                new_value.g = bottom_voxel.g; // Unique index of flower
                 new_value.b = pack_plant_size(current_height + 1u, 0u);
                 new_value.a = bottom_voxel.a; // Free
                 return new_value;
@@ -102,7 +102,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 
         if (seed_d.s2 != 0u && r < germ_speed) {
             new_value.r = seed_d.s2;
-            new_value.g = bottom_voxel.g; // Free
+            new_value.g = bottom_voxel.g; // Unique index of flower
             new_value.b = pack_plant_size(2u, 0u);
             new_value.a = bottom_voxel.a; // Free
             return new_value;

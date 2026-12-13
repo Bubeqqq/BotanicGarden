@@ -262,7 +262,7 @@ void fragment() {
                 }
 
                 // green soil under grass 
-                if(!show_territories) {
+                if(!show_territories && !show_water_levels) {
                     if (is_soil_next_to_seed(uint(a_factor)) == 1u) {
                         color = vec4(0.1373, 0.5137, 0.1569, color.a);
                     }
@@ -270,6 +270,11 @@ void fragment() {
             }else if(type == 5){
                 if(transparent_soils || show_water_levels || show_territories){
                     color.a = 0.01;
+                }
+            }else if(type == 2){
+                //Change color to show water levels
+                if(a_factor > 1 && show_water_levels){
+                    color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
                 }
             }
 
