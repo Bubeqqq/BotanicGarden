@@ -299,6 +299,17 @@ bool has_extended_sideways(uvec4[3][3][3] neighbors, uint current_spread) {
 // Constraints the neighbourhood can't check (the other side is out of the 3x3x3 box):
 //   - a block can't have both GRAVITY_DOWN and GRAVITY_UP,
 //   - a block with GRAVITY_UP can't have GRAVITY_DOWN_SIDES / GRAVITY_DOWN_DIAGONAL.
+//
+// "Empty" means is_airlike: gravity blocks move into air-like cells and replace them.
+
+// Cells that gravity treats as empty: air (index 0) and grass (type 5).
+// Every cell this returns true for must run check_gravity_blocks (calculate_air in the
+// main.glsl dispatch), otherwise the source clears itself and nobody pulls the block.
+bool is_airlike(uvec4 voxel) {
+    uint type = (voxel.r >> 11u) & 0x1Fu;
+    return voxel.r == 0u   // air
+        || type == 5u;     // grass
+}
 
 const uint GRAVITY_DOWN            =   1u;
 const uint GRAVITY_DOWN_SIDES      =   2u;
@@ -425,8 +436,8 @@ uvec4 calculate_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     if (effect == 0u) return current_value; // not affected by gravity
 
     // straight moves always win their target cell
-    if (has_gravity(effect, GRAVITY_DOWN) && neighbors[1][0][1].r == 0u) return uvec4(0u);
-    if (has_gravity(effect, GRAVITY_UP)   && neighbors[1][2][1].r == 0u) return uvec4(0u);
+    if (has_gravity(effect, GRAVITY_DOWN) && is_airlike(neighbors[1][0][1])) return uvec4(0u);
+    if (has_gravity(effect, GRAVITY_UP)   && is_airlike(neighbors[1][2][1])) return uvec4(0u);
 
     uint perm_and_gravity_mode = get_perm_and_gravity_mode(seed);
     uint gravity_mode = perm_and_gravity_mode & GRAVITY_MASK;
@@ -439,7 +450,7 @@ uvec4 calculate_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     if (dir == ivec3(0)) return current_value;
 
     ivec3 target_coords = ivec3(1) + dir;
-    if (neighbors[target_coords.x][target_coords.y][target_coords.z].r != 0u) return current_value;
+    if (!is_airlike(neighbors[target_coords.x][target_coords.y][target_coords.z])) return current_value;
 
     // a block falling straight down into the target takes it
     uvec4 above_target = neighbors[target_coords.x][target_coords.y + 1][target_coords.z];

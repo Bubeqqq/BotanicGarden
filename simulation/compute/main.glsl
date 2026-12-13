@@ -89,7 +89,15 @@ void main() {
     }else if(type == 4){ // Falling Blocks
         new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 5){ // Grass
-        new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        // new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        // if (new_value.r == 0)
+        //     new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        uvec4 air_val = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        if (air_val.r != current_value.r) {
+            new_value = air_val;
+        } else {
+            new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        }
     }
 
     imageStore(output_img, position, new_value);
