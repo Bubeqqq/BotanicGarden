@@ -258,6 +258,17 @@ uvec4 check_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     return new_value;
 }
 
+uvec4 check_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+    float r = rand_fast(pos, seed);
+    uvec4 new_value = neighbors[1][1][1];
+
+    // if water undereath and small chance then create steam;
+    const float steam_chance = 0.01;
+    if (neighbors[1][0][1].r == 2u && r < steam_chance) new_value = uvec4(4, 0, 0, 0);
+
+    return new_value;
+}
+
 // uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 //     if(!is_only_air_next_to(neighbors)){
 //         return neighbors[1][1][1];
@@ -292,6 +303,11 @@ uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
         return new_value;
 
     new_value = check_flower(neighbors, pos, seed);
+
+    if (new_value.r != original.r)
+        return new_value;
+
+    new_value = check_steam(neighbors, pos, seed);
 
     if (new_value.r != original.r)
         return new_value;

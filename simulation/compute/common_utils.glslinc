@@ -421,7 +421,7 @@ uint check_gravity_effect(uvec4 block) {
 
     // Steam
     if (block.r == 4u) {
-        return GRAVITY_UP | GRAVITY_UP_SIDES | GRAVITY_CENTER_SIDES;
+        return GRAVITY_UP | GRAVITY_UP_SIDES | GRAVITY_CENTER_SIDES | GRAVITY_CENTER_DIAGONAL;
     }
 
     return 0u;
