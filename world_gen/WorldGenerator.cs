@@ -11,7 +11,7 @@ namespace BotanicGarden.WorldGen;
  */
 public static class WorldGenerator
 {
-    internal const ushort WATER_IDX = 8193;
+    internal const ushort WATER_IDX = 2;
     internal const ushort DIRT_IDX = 6144;
     internal const ushort STONE_IDX = 2048;
     internal const ushort WOOD_IDX = 2049;
@@ -374,13 +374,14 @@ public static class WorldGenerator
         )];
         
         const double grassCountPerRegion = 16384;
+        // const double grassCountPerRegion = 0;
 
         if (grass.Length != 0)
         {
-            double landFlowerCountPerFlowerType = grassCountPerRegion * regionCount / grass.Length;
+            double landGrassCountPerFlowerType = grassCountPerRegion * regionCount / grass.Length;
             foreach (var landFlower in grass)
             {
-                int count = ScatterModel(world, gridSize, landFlower, (int)Math.Ceiling(landFlowerCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, AIR_IDX], []);
+                int count = ScatterModel(world, gridSize, landFlower, (int)Math.Ceiling(landGrassCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, AIR_IDX], []);
             }
         }
         
