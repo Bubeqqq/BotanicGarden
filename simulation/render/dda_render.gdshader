@@ -113,6 +113,10 @@ uint is_soil_next_to_seed(uint a_channel) {
     return bitfieldExtract(a_channel, 0, 1);
 }
 
+int get_soil_water(int a_channel) {
+    return bitfieldExtract(a_channel, 1, 15);
+}
+
 void fragment() {
     vec3 ray_dir = normalize(local_vertex_pos - local_camera_pos);
     vec3 inv_dir = 1.0 / max(abs(ray_dir), vec3(1e-5)) * sign(ray_dir);
@@ -173,15 +177,27 @@ void fragment() {
                 if(g_factor > 1 && show_territories){
                     color = vec4(high_contrast_color(uint(g_factor)), color.a);
                 }
-
+                
+                int water_level = get_soil_water(a_factor);
                 //Change color to show water levels
-                if(a_factor > 1 && show_water_levels){
-                    color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
+                if(water_level > 1 && show_water_levels){
+                    color = vec4(0.0, 0.0, float(water_level) / 10000.0, color.a);
                 }
                 
                 // green soil under grass 
-                if(is_soil_next_to_seed(uint(a_factor)) == 1u){
+                if(!show_territories && !show_water_levels){
+                    if(is_soil_next_to_seed(uint(a_factor)) == 1u){
                     color = vec4(0.1373, 0.5137, 0.1569, color.a);
+                }
+            }
+            }else if(type == 5){
+                if(transparent_soils || show_water_levels || show_territories){
+                    color.a = 0.01;
+                }
+            }else if(type == 2){
+                //Change color to show water levels
+                if(a_factor > 1 && show_water_levels){
+                    color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
                 }
             }
 

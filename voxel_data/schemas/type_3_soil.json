@@ -3,5 +3,18 @@
   "name": "Soil",
   "shader": "simulation/compute/soil.glslinc",
   "description": "Ground that roots grow into. A seed spawns its growable roots in the soil cell below it. Has no parameters. The renderer can draw soil almost invisible (transparent_soils).",
-  "fields": {}
+  "fields": {
+	"s2": {
+		  "label": "Max water level",
+		  "short": "becomes",
+		  "kind": "limit",
+		  "description": "Maximal amount of water that soil can hold"
+		},
+	"s3": {
+	  "label": "Water transfer rate",
+	  "short": "becomes",
+	  "kind": "limit",
+	  "description": "Maximal amount of water soil can transfer in one tick"
+	}
+	}
 }
