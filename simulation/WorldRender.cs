@@ -182,7 +182,7 @@ public partial class WorldRender : Node3D
 		_simulationSavePath = path;
 		_pendingSaveCallbacks = 2;
 
-		_rd.TextureGetDataAsync(_useAtoB ? _texB : _texA, 0, _onSimulationSaveRequested);
+		_rd.TextureGetDataAsync(_useAtoB ? _texA : _texB, 0, _onSimulationSaveRequested);
 		_rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
 	}
 
