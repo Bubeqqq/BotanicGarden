@@ -107,7 +107,8 @@ bool check_highlight(ivec3 voxel_pos, uvec4 hl) {
 
 vec4 add_colors(vec4 accum, vec4 src) {
     float weight = src.a * (1.0 - accum.a);
-    accum.rgb += src.rgb * weight;
+    float depth_fog_multiplier = (1.0 - accum.a) * (1.0 - accum.a);
+    accum.rgb += src.rgb * weight * depth_fog_multiplier;
     accum.a += weight;
     return accum;
 }

@@ -312,7 +312,7 @@ const uint GRAVITY_UP              = 128u;
 const uint GRAVITY_MASK            = 255u;
 
 // How many aux modes get_perm_and_gravity_mode picks from (each gets 1/N of the steps).
-const uint GRAVITY_MODE_COUNT      = 3u;
+const uint GRAVITY_MODE_COUNT      = 4u;
 
 bool has_gravity(uint effect, uint flags) {
     return (effect & flags) != 0u;
@@ -329,9 +329,9 @@ uint get_perm_and_gravity_mode(uint rand) {
 
     uint gravity_mode = 0u;
     if (dir == 0u) gravity_mode = GRAVITY_DOWN_SIDES;
-    if (dir == 1u) gravity_mode = GRAVITY_CENTER_SIDES;
-    if (dir == 2u) gravity_mode = GRAVITY_CENTER_DIAGONAL;
-    // if (dir == 3u) gravity_mode = GRAVITY_DOWN_DIAGONAL;
+    if (dir == 1u) gravity_mode = GRAVITY_DOWN_DIAGONAL;
+    if (dir == 2u) gravity_mode = GRAVITY_CENTER_SIDES;
+    if (dir == 3u) gravity_mode = GRAVITY_CENTER_DIAGONAL;
     // if (dir == 4u) gravity_mode = GRAVITY_UP_DIAGONAL;
     // if (dir == 5u) gravity_mode = GRAVITY_UP_SIDES;
 
@@ -405,12 +405,12 @@ uint check_gravity_effect(uvec4 block) {
 
     // Water & Droplets
     if (block.r == 2u || block.r == 3u) {
-        return GRAVITY_DOWN | GRAVITY_DOWN_SIDES | GRAVITY_CENTER_SIDES; // 11
+        return GRAVITY_DOWN | GRAVITY_DOWN_SIDES | GRAVITY_DOWN_DIAGONAL | GRAVITY_CENTER_SIDES | GRAVITY_CENTER_DIAGONAL;
     }
 
     // Steam
     if (block.r == 4u) {
-        return GRAVITY_UP | GRAVITY_UP_SIDES | GRAVITY_CENTER_SIDES; // 168
+        return GRAVITY_UP | GRAVITY_UP_SIDES | GRAVITY_CENTER_SIDES;
     }
 
     return 0u;
