@@ -84,10 +84,6 @@ void main() {
     if(type == 0){ // Special voxels
         if(index == 0){ // Air
             new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
-            
-            if(simulation_timer > 1000){
-                new_value.r = 4098u;
-            }
         }else
             new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 2){ // Plants
