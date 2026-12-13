@@ -67,12 +67,12 @@ bool is_only_air_next_to(uvec4[3][3][3] neighbors){
         for (int y = 0; y < 3; y++) {
             for (int z = 0; z < 3; z++) {
                 if (neighbors[x][y][z].r != 0){
-                    return true;
+                    return false;
                 }
             }
         }
     }
-    return false;
+    return true;
 }
 
 struct FlowerData {
