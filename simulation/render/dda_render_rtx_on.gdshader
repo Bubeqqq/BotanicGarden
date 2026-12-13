@@ -46,6 +46,57 @@ bool casts_ao(int state) {
     return get_shadow_alpha(state) > 0.5;
 }
 
+// Voxel alpha as the fragment loop blends it (transparent soils are 0.01 there, not 0)
+float get_render_alpha(int state) {
+    if (!is_solid(state)) return 0.0;
+    int type = (state >> 11) & 0x1F;
+    if (transparent_soils && type == 3) return 0.01;
+    return texelFetch(color_palette, ivec2(state % 256, state / 256), 0).a;
+}
+
+// Each chunk composites only its own part of the ray, starting from zero. Walk back from
+// where the ray enters this chunk (global voxel coords) toward the camera, through the
+// unbroken run of non-air voxels just in front of it, and return the light that run lets
+// through. Stops at air, at the camera (max_dist), or when almost nothing is left.
+// Capped at 64 voxels: enough for water (0.92^64 < 0.005), not for transparent soils.
+float prior_transmittance(vec3 origin, ivec3 start_voxel, vec3 ray_dir, float max_dist, ivec3 world_size) {
+    vec3 dir = -ray_dir;
+    vec3 safe_dir = vec3(
+        abs(dir.x) < 1e-5 ? 1e-5 : dir.x,
+        abs(dir.y) < 1e-5 ? 1e-5 : dir.y,
+        abs(dir.z) < 1e-5 ? 1e-5 : dir.z
+    );
+    vec3 inv_dir = 1.0 / safe_dir;
+    ivec3 map_pos = start_voxel;
+    vec3 delta_dist = abs(inv_dir);
+    ivec3 ray_step = ivec3(sign(safe_dir));
+    vec3 side_dist = (sign(safe_dir) * (vec3(map_pos) - origin) + (sign(safe_dir) * 0.5) + 0.5) * delta_dist;
+
+    float trans = 1.0;
+    for (int s = 0; s < 64; s++) {
+        // Distance back to where the next voxel starts; past the camera means we're done
+        if (min(side_dist.x, min(side_dist.y, side_dist.z)) >= max_dist) {
+            break;
+        }
+        vec3 m = step(side_dist.xyz, min(side_dist.yzx, side_dist.zxy));
+        side_dist += m * delta_dist;
+        map_pos += ivec3(m) * ray_step;
+
+        if (out_of_bounds(map_pos, world_size)) {
+            break;
+        }
+        int st = texelFetch(image, map_pos, 0).r;
+        if (!is_solid(st)) {
+            break;
+        }
+        trans *= 1.0 - get_render_alpha(st);
+        if (trans < 0.005) {
+            return 0.0;
+        }
+    }
+    return trans;
+}
+
 uint pcg_hash(uint seed) {
     uint state = seed * 747796405u + 2891336453u;
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
@@ -105,9 +156,12 @@ bool check_highlight(ivec3 voxel_pos, uvec4 hl) {
     return false;
 }
 
-vec4 add_colors(vec4 accum, vec4 src) {
+// prior_trans: light left after the voxels in front of this chunk (see prior_transmittance),
+// so the depth fog continues across chunk borders instead of restarting in every chunk.
+vec4 add_colors(vec4 accum, vec4 src, float prior_trans) {
     float weight = src.a * (1.0 - accum.a);
-    float depth_fog_multiplier = (1.0 - accum.a) * (1.0 - accum.a);
+    float trans = prior_trans * (1.0 - accum.a);
+    float depth_fog_multiplier = trans * trans;
     accum.rgb += src.rgb * weight * depth_fog_multiplier;
     accum.a += weight;
     return accum;
@@ -223,6 +277,13 @@ void fragment() {
 
     uvec4 hl = texelFetch(highlight_data, ivec2(0, 0), 0);
     vec4 actual_color = vec4(0.0);
+
+    // Ray enters this chunk from another one: carry over the fog of the water in front of it
+    float prior_trans = 1.0;
+    if (hit.x > 0.0) {
+        vec3 entry_global = vec3(chunk_global_origin) + current_pos;
+        prior_trans = prior_transmittance(entry_global, chunk_global_origin + map_pos, ray_dir, start, world_size);
+    }
 
     float dist_from_start = 0.0;
     bool prev_transparent = false;
@@ -344,7 +405,7 @@ void fragment() {
                     lit_rgb = mix(lit_rgb, vec3(1.0, 1.0, 0.5), 0.45);
                 }
 
-                actual_color = add_colors(actual_color, vec4(lit_rgb, color.a));
+                actual_color = add_colors(actual_color, vec4(lit_rgb, color.a), prior_trans);
 
                 if (actual_color.a >= 0.995) {
                     actual_color.a = 1.0;
