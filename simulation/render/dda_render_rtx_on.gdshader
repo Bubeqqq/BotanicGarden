@@ -262,8 +262,14 @@ void fragment() {
                 }
 
                 // green soil under grass 
-                if(is_soil_next_to_seed(uint(a_factor)) == 1u){
-                    color = vec4(0.1373, 0.5137, 0.1569, color.a);
+                if(!show_territories) {
+                    if (is_soil_next_to_seed(uint(a_factor)) == 1u) {
+                        color = vec4(0.1373, 0.5137, 0.1569, color.a);
+                    }
+                }
+            }else if(type == 5){
+                if(transparent_soils || show_water_levels || show_territories){
+                    color.a = 0.01;
                 }
             }
 
