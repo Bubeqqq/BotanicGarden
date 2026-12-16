@@ -18,6 +18,10 @@ layout(set = 0, binding = 3, std430) restrict coherent buffer PlantCounterBuffer
     uint next_plant_id;
 };
 
+layout(set = 0, binding = 4, std430) restrict coherent buffer SimulationTimerBuffer {
+    uint simulation_timer;
+};
+
 layout(push_constant, std430) uniform Params {
 	uint frame_seed;
 } params;
@@ -82,9 +86,9 @@ void main() {
     //111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
     // if a new block needs gravity add it here and to `common_utils.glslinc > check_gravity_effect`
     if(type == 0){ // Special voxels
-        if(index == 0) // Air
+        if(index == 0){ // Air
             new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
-        else
+        }else
             new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
     }else if(type == 2){ // Plants
         new_value = calculate_flower(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
