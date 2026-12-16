@@ -247,12 +247,21 @@ uvec4 check_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 
 uvec4 check_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     float r = rand_fast(pos, seed);
+    float r2 = rand_fast(pos, seed+2137);
     uvec4 new_value = neighbors[1][1][1];
 
+    int no_transparency_options = 5;
+
     // if water undereath and small chance then create steam;
-    const float steam_chance = 0.005;
+    const float steam_chance = 0.002;
     if (neighbors[1][0][1].r == 2u && r < steam_chance) {
-        new_value = uvec4(4, 0, 0, 0);
+        uint transparency_option = 0;
+        if      (r2 < .5 ) transparency_option = 0;
+        else if (r2 < .8 ) transparency_option = 1;
+        else if (r2 < .95) transparency_option = 2;
+        else if (r2 < .99) transparency_option = 3;
+        else               transparency_option = 4;
+        new_value = uvec4(4, 0, 0, transparency_option);
     }
 
     return new_value;

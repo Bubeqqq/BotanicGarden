@@ -166,7 +166,11 @@ public static class WorldGenerator
     {
         int VoxelCount = gridSize.X * gridSize.Z * gridSize.Y;
         int terrainHeight = maxTerrainHeight - minTerrainHeight;
+        int ceilingHeight = 20;
+        // int ceilingHeight = 8;
+        // int ceilingHeight = 0;
         // int waterLevel = minTerrainHeight + (int)Math.Floor(terrainHeight * waterPercentage);
+
         Vector3I regionSize = new(128, 1, 128);
         double regionCount = 1.0 * (gridSize.X * gridSize.Z) / (regionSize.X * regionSize.Z);
 
@@ -176,7 +180,10 @@ public static class WorldGenerator
 
         var map = DiamondSquare.Generate(gridSize.X, gridSize.Z, DiamondSquare.StartIterForRegionSize(gridSize.X, gridSize.Z, 128));
         DiamondSquare.Standardize(map, gridSize.X, gridSize.Z, .175f);
-        int[,] heightMap = map.Convert(x => (int)((x * terrainHeight) + minTerrainHeight));
+        int[,] heightMap  = map.Convert(x => (int)((x * terrainHeight) + minTerrainHeight));
+        int[,] ceilingMap = map.Convert(x => (int)((x * ceilingHeight) + (gridSize.Y - ceilingHeight)));
+
+        // GD.PrintS(ceilingMap);
 
         #endregion
 
@@ -189,29 +196,30 @@ public static class WorldGenerator
             var z = i / (gridSize.X * gridSize.Y);
             var idx = i * 4;
 
-            if (y <= heightMap[x, z]) world[idx] = DIRT_IDX;
-            else if (y <= waterLevel) world[idx] = WATER_IDX;
-            else                      world[idx] = AIR_IDX;
+            if (y <= heightMap[x, z])       world[idx] = DIRT_IDX;
+            else if (y <= waterLevel)       world[idx] = WATER_IDX;
+            else if (y >= ceilingMap[x, z]) world[idx] = VOID_IDX;
+            else                            world[idx] = AIR_IDX;
         }
         #endregion
 
-        #region Generate Void ceiling over bodies of water
+        // // This is to help steam spread faster over land
+        // #region Generate Void Stairs at the Top of the World
 
-        // This is to help steam spread faster over land
-        for (int x = 0; x < gridSize.X; ++x)
-        {
-            for (int z = 0; z < gridSize.Z; ++z)
-            {
-                int y = gridSize.Y - 1;
-                if (heightMap[x, z] <= waterLevel)
-                {
-                    int i = CoordsToNo(new Vector3I(x, y, z), gridSize);
-                    CopyBlock(world, i, [VOID_IDX, 0, 0, 0]);
-                }
-            }
-        }
+        // for (int x = 0; x < gridSize.X; ++x)
+        // {
+        //     for (int z = 0; z < gridSize.Z; ++z)
+        //     {
+        //         int y = gridSize.Y - 1;
+        //         if (heightMap[x, z] <= waterLevel)
+        //         {
+        //             int i = CoordsToNo(new Vector3I(x, y, z), gridSize);
+        //             CopyBlock(world, i, [VOID_IDX, 0, 0, 0]);
+        //         }
+        //     }
+        // }
 
-        #endregion
+        // #endregion
 
         // // Todo: wth do i do with this
         #region Generate Perimeter Fence

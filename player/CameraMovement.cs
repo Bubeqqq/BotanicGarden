@@ -28,6 +28,7 @@ public partial class CameraMovement : CharacterBody3D
     private Camera3D _camera;
     private float _exactRadius;
     private bool _transparentSoils = false;
+    private bool _solidSteam = false;
     private bool _terrainVisualisation = false;
     private bool _waterLevel = false;
     private bool _rtx = false;
@@ -100,6 +101,12 @@ public partial class CameraMovement : CharacterBody3D
         {
             _transparentSoils = !_transparentSoils;
             worldRender.SetTransparentSoil(_transparentSoils);
+        }
+
+        if (Input.IsActionJustPressed("Solid_Steam"))
+        {
+            _solidSteam = !_solidSteam;
+            worldRender.SetSolidSteam(_solidSteam);
         }
         
         if (Input.IsActionJustPressed("Water_Level"))

@@ -8,6 +8,7 @@ uniform vec3 box_size = vec3(6.4, 6.4, 6.4);
 uniform bool transparent_soils = false;
 uniform bool show_territories = false;
 uniform bool show_water_levels = false;
+uniform bool solid_steam = false;
 
 uniform sampler2D color_palette : source_color;
 uniform usampler2D highlight_data;
@@ -198,6 +199,14 @@ void fragment() {
                 //Change color to show water levels
                 if(a_factor > 1 && show_water_levels){
                     color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
+                }
+            }else if(state == 4){
+                if (solid_steam) {
+                    color.a = 1.0;
+                } else {
+                    const int l = 5;
+                    const float steam_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20);
+                    color.a = steam_alphas[clamp(a_factor, 0, l-1)];
                 }
             }
 

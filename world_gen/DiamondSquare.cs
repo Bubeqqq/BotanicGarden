@@ -137,7 +137,7 @@ public static class DiamondSquare
     so every regionSize x regionSize block of the map behaves like a separate full map.
     regionSize must be a power of two; maps smaller than one region get 0.
     */
-    public static int StartIterForRegionSize(int width, int height, int regionSize = 256)
+    public static int StartIterForRegionSize(int width, int height, int regionSize = 128)
     {
         int regionIter = (int) Math.Round(Math.Log2(regionSize));
         if (1 << regionIter != regionSize)
