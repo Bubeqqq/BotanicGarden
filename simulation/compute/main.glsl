@@ -26,7 +26,11 @@ layout(push_constant, std430) uniform Params {
 #include "res://simulation/compute/common_utils.glslinc"
 
 // Shaders for computations
+#include "res://simulation/compute/gravity.glslinc"
 #include "res://simulation/compute/air.glslinc"
+#include "res://simulation/compute/steam.glslinc"
+#include "res://simulation/compute/rain.glslinc"
+#include "res://simulation/compute/water.glslinc"
 #include "res://simulation/compute/flower.glslinc"
 #include "res://simulation/compute/soil.glslinc"
 #include "res://simulation/compute/falling_blocks.glslinc"
