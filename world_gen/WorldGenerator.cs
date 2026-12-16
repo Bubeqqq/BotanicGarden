@@ -160,12 +160,13 @@ public static class WorldGenerator
         Vector3I gridSize,
         int minTerrainHeight,
         int maxTerrainHeight,
-        float waterPercentage
+        int waterLevel
+        // float waterPercentage
     )
     {
         int VoxelCount = gridSize.X * gridSize.Z * gridSize.Y;
         int terrainHeight = maxTerrainHeight - minTerrainHeight;
-        int waterLevel = minTerrainHeight + (int)Math.Floor(terrainHeight * waterPercentage);
+        // int waterLevel = minTerrainHeight + (int)Math.Floor(terrainHeight * waterPercentage);
         Vector3I regionSize = new(128, 1, 128);
         double regionCount = 1.0 * (gridSize.X * gridSize.Z) / (regionSize.X * regionSize.Z);
 

@@ -30,7 +30,8 @@ public partial class WorldRender : Node3D
 	private const int _chunkWidth = 32, _chunkDepth = 32, _chunkHeight = 32;
 	private int _gridWidth = 256, _gridDepth = 256, _gridHeight = 128;
 	private int _minTerrainHeight = 10, _maxTerrainHeight = 45;
-	private const float _waterPercentage = 0.4f;
+	// private const float _waterPercentage = 0.4f;
+	private int _waterLevel = 24;
 	
 	//  -GPU
 	private Vector3 _workGroupSize = new Vector3(8, 4, 8);
@@ -150,7 +151,7 @@ public partial class WorldRender : Node3D
     {
         _simulationSavePath = SaveManager.CurrentSavePath;
         var p = SaveManager.CurrentWorldParams;
-        GenerateNewSimulation(p.GridWidth, p.GridDepth, p.GridHeight, p.MinTerrainHeight, p.MaxTerrainHeight);
+        GenerateNewSimulation(p.GridWidth, p.GridDepth, p.GridHeight, p.MinTerrainHeight, p.MaxTerrainHeight, p.WaterLevel);
 
         if (!string.IsNullOrEmpty(_simulationSavePath))
             SaveSimulationToFile(_simulationSavePath);
@@ -189,7 +190,14 @@ public partial class WorldRender : Node3D
 		_rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
 	}
 
-    public void GenerateNewSimulation(int gridWidth, int gridDepth, int gridHeight, int minTerrainHeight, int maxTerrainHeight)
+    public void GenerateNewSimulation(
+		int gridWidth,
+		int gridDepth,
+		int gridHeight,
+		int minTerrainHeight,
+		int maxTerrainHeight,
+		int waterLevel
+	)
     { 
         _gridDepth = gridDepth;
         _gridHeight = gridHeight;
@@ -197,9 +205,11 @@ public partial class WorldRender : Node3D
 
         _minTerrainHeight = minTerrainHeight;
         _maxTerrainHeight = maxTerrainHeight;
+
+        _waterLevel = waterLevel;
         
         Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
-        var voxels = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterPercentage);
+        var voxels = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterLevel);
         
         StartSimulation(voxels, new int[1]);
     }

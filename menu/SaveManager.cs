@@ -13,7 +13,8 @@ public record WorldGenParams(
     int GridDepth = 256,
     int GridHeight = 128,
     int MinTerrainHeight = 10,
-    int MaxTerrainHeight = 45
+    int MaxTerrainHeight = 45,
+    int WaterLevel = 24
 );
 
 public static class SaveManager
