@@ -10,7 +10,7 @@ bool is_grass_on_top(uvec4[3][3][3] neighbors){
     
 }
 
-uvec4 calculate_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 calculate_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
     
     if(is_grass_on_top(neighbors)){

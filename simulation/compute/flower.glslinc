@@ -20,7 +20,7 @@ b - bits 0-7 - flower height, bits 8-15 plant spread
 a - water level value
 
 */
-uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 new_value = neighbors[1][1][1];
     FlowerData d = get_flower_data(new_value.r);
     float r = rand_fast(pos, seed);

@@ -87,24 +87,21 @@ void main() {
     // if a new block needs gravity add it here and to `common_utils.glslinc > check_gravity_effect`
     if(type == 0){ // Special voxels
         if(index == 0){ // Air
-            new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+            new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
         }else
-            new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+            new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }else if(type == 2){ // Plants
-        new_value = calculate_flower(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        new_value = calculate_flower(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }else if(type == 3){ // Soil
-        new_value = calculate_soil(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        new_value = calculate_soil(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }else if(type == 4){ // Falling Blocks
-        new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }else if(type == 5){ // Grass
-        // new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
-        // if (new_value.r == 0)
-        //     new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
-        uvec4 air_val = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+        uvec4 air_val = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
         if (air_val.r != current_value.r) {
             new_value = air_val;
         } else {
-            new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed);
+            new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
         }
     }
 

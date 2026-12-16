@@ -1,6 +1,6 @@
 // Air (index 0): plants and falling blocks move into air cells. The fields read here are defined in
 // res://voxel_data/schemas/type_2_plants.json and type_4_falling_blocks.json.
-uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 new_value = neighbors[1][1][1];
     float r = rand_fast(pos, seed);
     
@@ -162,7 +162,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 // Destination side of gravity: this air-like cell (is_airlike: air or grass) decides which gravity
 // block (if any) moves into it and replaces it.
 // The source side is calculate_gravity_blocks (common_utils.glslinc); both must check the same things.
-uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 result = neighbors[1][1][1]; // air
 
     // 1. a block falling straight down wins
@@ -181,15 +181,15 @@ uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     ivec3 dir = get_aux_dir(perm, gravity_mode);
     if (dir.y > 0) {
         neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed); // going up, but not straight up: prohibited
+        return update_block(neighbors, pos, seed, time); // going up, but not straight up: prohibited
     }
     if (dir == ivec3(0)) {
         neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed);
+        return update_block(neighbors, pos, seed, time);
     }
     if (dir.y == 0 && rising) {
         neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed); // 4. horizontal gives way to the rising block
+        return update_block(neighbors, pos, seed, time); // 4. horizontal gives way to the rising block
     }
 
     ivec3 src_coords = ivec3(1) - dir;
@@ -198,24 +198,24 @@ uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     uint effect = check_gravity_effect(src_block);
     if (!has_gravity(effect, gravity_mode)) {
         neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed);
+        return update_block(neighbors, pos, seed, time);
     }
 
     // the source takes its straight move instead
     if (has_gravity(effect, GRAVITY_DOWN) && is_airlike(neighbors[src_coords.x][src_coords.y - 1][src_coords.z])) {
         neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed);
+        return update_block(neighbors, pos, seed, time);
     }
     if (has_gravity(effect, GRAVITY_UP) && src_coords.y < 2 && is_airlike(neighbors[src_coords.x][src_coords.y + 1][src_coords.z])) {
         neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed);
+        return update_block(neighbors, pos, seed, time);
     }
 
     // 2. down-and-sideways (wins over a rising block) or 4. horizontal
     return src_block;
 }
 
-uvec4 check_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 check_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     float r = rand_fast(pos, seed);
     uvec4 new_value = neighbors[1][1][1];
     
@@ -245,7 +245,7 @@ uvec4 check_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     return new_value;
 }
 
-uvec4 check_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 check_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     float r = rand_fast(pos, seed);
     float r2 = rand_fast(pos, seed+2137);
     uvec4 new_value = neighbors[1][1][1];
@@ -267,22 +267,22 @@ uvec4 check_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     return new_value;
 }
 
-uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     if(is_only_air_next_to(neighbors))
         return neighbors[1][1][1];
     
     uvec4 original = neighbors[1][1][1];
-    uvec4 new_value = check_gravity_blocks(neighbors, pos, seed);
+    uvec4 new_value = check_gravity_blocks(neighbors, pos, seed, time);
 
     if (new_value.r != original.r)
         return new_value;
 
-    new_value = check_flower(neighbors, pos, seed);
+    new_value = check_flower(neighbors, pos, seed, time);
 
     if (new_value.r != original.r)
         return new_value;
 
-    new_value = check_steam(neighbors, pos, seed);
+    new_value = check_steam(neighbors, pos, seed, time);
 
     if (new_value.r != original.r)
         return new_value;
@@ -290,7 +290,7 @@ uvec4 calculate_air(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     // check_grass uruchamiaj tylko dla prawdziwego powietrza,
     // inaczej trawa będzie nadpisywać samą siebie
     if (original.r == 0u) {
-        new_value = check_grass(neighbors, pos, seed);
+        new_value = check_grass(neighbors, pos, seed, time);
     }
 
     return new_value;

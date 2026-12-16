@@ -8,7 +8,7 @@
 */
 // Soil (type 3): roots grow into soil cells. Root fields (s0 = 5 growable roots) are defined in
 // res://voxel_data/schemas/type_2_plants.json; soil itself: res://voxel_data/schemas/type_3_soil.json
-uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 new_value = neighbors[1][1][1];
     float r = rand_fast(pos, seed);
 
@@ -109,7 +109,7 @@ uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     return new_value;
 }
 
-uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     if(get_soil_water(neighbors[1][1][1].a) <= 1){
         neighbors[1][1][1].a = set_only_water_in_canal(neighbors[1][1][1].a, uint(10000 * rand_fast(pos, seed)));
     }
@@ -122,5 +122,5 @@ uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
         neighbors[1][1][1].a = pack_soil_a_canal(0u, water);
     }
     
-    return check_flower_roots(neighbors, pos, seed);
+    return check_flower_roots(neighbors, pos, seed, time);
 }

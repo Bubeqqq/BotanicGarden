@@ -7,7 +7,7 @@ s1 -> Can fall to sides (0 - only down, 1 - down and down to the sides, 2 - down
 
 */
 
-uvec4 calculate_falling_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 calculate_falling_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
     return current_value;
 }

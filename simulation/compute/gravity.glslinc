@@ -133,32 +133,32 @@ uint check_gravity_effect(uvec4 block) {
 // Forward declarations: these are defined in files included after this one in main.glsl
 // (falling_blocks, water, rain, steam). GLSL needs a function declared before its first use.
 // The signatures must match the definitions exactly.
-uvec4 calculate_falling_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed);
-uvec4 calculate_water(uvec4[3][3][3] neighbors, uvec3 pos, uint seed);
-uvec4 calculate_rain(uvec4[3][3][3] neighbors, uvec3 pos, uint seed);
-uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed);
+uvec4 calculate_falling_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time);
+uvec4 calculate_water(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time);
+uvec4 calculate_rain(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time);
+uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time);
 
-uvec4 update_block(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 update_block(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 block = neighbors[1][1][1];
 
     // Falling blocks
     if ((block.r >> 11u) == 4u) {
-        return calculate_falling_blocks(neighbors, pos, seed);
+        return calculate_falling_blocks(neighbors, pos, seed, time);
     }
 
     // Water
     if (block.r == 2u) {
-        return calculate_water(neighbors, pos, seed);
+        return calculate_water(neighbors, pos, seed, time);
     }
 
     // Rain
     if (block.r == 3u) {
-        return calculate_rain(neighbors, pos, seed);
+        return calculate_rain(neighbors, pos, seed, time);
     }
 
     // Steam
     if (block.r == 4u) {
-        return calculate_steam(neighbors, pos, seed);
+        return calculate_steam(neighbors, pos, seed, time);
     }
 
     return neighbors[1][1][1];
@@ -166,11 +166,11 @@ uvec4 update_block(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
 
 // Source side: a gravity block decides whether it leaves its cell this step.
 // The destination side is check_gravity_blocks (air.glslinc); both must check the same things.
-uvec4 calculate_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 calculate_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
 
     uint effect = check_gravity_effect(current_value);
-    if (effect == 0u) return update_block(neighbors, pos, seed); // not affected by gravity
+    if (effect == 0u) return update_block(neighbors, pos, seed, time); // not affected by gravity
 
     // straight moves always win their target cell
     if (has_gravity(effect, GRAVITY_DOWN) && is_airlike(neighbors[1][0][1])) return uvec4(0u);
@@ -180,24 +180,24 @@ uvec4 calculate_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
     uint gravity_mode = perm_and_gravity_mode & GRAVITY_MASK;
     uint perm = perm_and_gravity_mode >> 8u;
 
-    if (!has_gravity(effect, gravity_mode)) return update_block(neighbors, pos, seed);
+    if (!has_gravity(effect, gravity_mode)) return update_block(neighbors, pos, seed, time);
 
     ivec3 dir = get_aux_dir(perm, gravity_mode);
-    if (dir.y > 0)       return update_block(neighbors, pos, seed); // going up, but not straight up: prohibited
-    if (dir == ivec3(0)) return update_block(neighbors, pos, seed);
+    if (dir.y > 0)       return update_block(neighbors, pos, seed, time); // going up, but not straight up: prohibited
+    if (dir == ivec3(0)) return update_block(neighbors, pos, seed, time);
 
     ivec3 target_coords = ivec3(1) + dir;
-    if (!is_airlike(neighbors[target_coords.x][target_coords.y][target_coords.z])) return update_block(neighbors, pos, seed);
+    if (!is_airlike(neighbors[target_coords.x][target_coords.y][target_coords.z])) return update_block(neighbors, pos, seed, time);
 
     // a block falling straight down into the target takes it
     uvec4 above_target = neighbors[target_coords.x][target_coords.y + 1][target_coords.z];
-    if (has_gravity(check_gravity_effect(above_target), GRAVITY_DOWN)) return update_block(neighbors, pos, seed);
+    if (has_gravity(check_gravity_effect(above_target), GRAVITY_DOWN)) return update_block(neighbors, pos, seed, time);
 
     // a horizontal move gives way to a block rising straight up into the target
     // (a down-and-sideways move wins over it instead, so it doesn't need to look)
     if (dir.y == 0) {
         uvec4 below_target = neighbors[target_coords.x][target_coords.y - 1][target_coords.z];
-        if (has_gravity(check_gravity_effect(below_target), GRAVITY_UP)) return update_block(neighbors, pos, seed);
+        if (has_gravity(check_gravity_effect(below_target), GRAVITY_UP)) return update_block(neighbors, pos, seed, time);
     }
 
     return uvec4(0u);

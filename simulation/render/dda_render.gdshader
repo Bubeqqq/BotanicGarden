@@ -204,9 +204,9 @@ void fragment() {
                 if (solid_steam) {
                     color.a = 1.0;
                 } else {
-                    const int l = 5;
-                    const float steam_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20);
-                    color.a = steam_alphas[clamp(a_factor, 0, l-1)];
+                    const int l = 5+1;
+                    const float steam_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20, 1.0);
+                    color.a = steam_alphas[clamp(a_factor, 0, l)];
                 }
             }
 

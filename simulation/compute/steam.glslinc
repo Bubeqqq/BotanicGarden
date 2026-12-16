@@ -1,6 +1,9 @@
+// g channel - lifetime
 // a channel - corresponds to a specific alpha value | dda_render.gdshader, ~200 line
 
-uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed) {
+uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
+    current_value.b++;
+    if (current_value.a == 1 && current_value.b > 200) current_value.a = 4;
     return current_value;
 }
