@@ -3,6 +3,7 @@ using System;
 using BotanicGarden.Common;
 using System.Linq;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace BotanicGarden.WorldGen;
 
@@ -16,6 +17,7 @@ public static class WorldGenerator
     internal const ushort STONE_IDX = 2048;
     internal const ushort WOOD_IDX = 2049;
     internal const ushort AIR_IDX = 0;
+    internal const ushort VOID_IDX = 1;
     internal static readonly ushort[] LAND_SEEDS_IDX = [4096, 4101];
     internal static readonly ushort[] WATER_SEEDS_IDX = [];
     internal const ushort IGNORE_IDX = ushort.MaxValue;
@@ -50,7 +52,7 @@ public static class WorldGenerator
         return false;
     }
 
-    private static void CopyBlock(ushort[]toTable, int toNumber, ushort[] fromTable, int fromNumber)
+    private static void CopyBlock(ushort[]toTable, int toNumber, ushort[] fromTable, int fromNumber = 0)
     {
         toTable[4 * toNumber    ] = fromTable[4 * fromNumber    ];
         toTable[4 * toNumber + 1] = fromTable[4 * fromNumber + 1];
@@ -178,6 +180,7 @@ public static class WorldGenerator
         #endregion
 
         #region Generate Landmass and Water
+
         for (var i = 0; i < VoxelCount; i++)
         {
             var x = i % gridSize.X;
@@ -189,6 +192,24 @@ public static class WorldGenerator
             else if (y <= waterLevel) world[idx] = WATER_IDX;
             else                      world[idx] = AIR_IDX;
         }
+        #endregion
+
+        #region Generate Void ceiling over bodies of water
+
+        // This is to help steam spread faster over land
+        for (int x = 0; x < gridSize.X; ++x)
+        {
+            for (int z = 0; z < gridSize.Z; ++z)
+            {
+                int y = gridSize.Y - 1;
+                if (heightMap[x, z] <= waterLevel)
+                {
+                    int i = CoordsToNo(new Vector3I(x, y, z), gridSize);
+                    CopyBlock(world, i, [VOID_IDX, 0, 0, 0]);
+                }
+            }
+        }
+
         #endregion
 
         // // Todo: wth do i do with this
