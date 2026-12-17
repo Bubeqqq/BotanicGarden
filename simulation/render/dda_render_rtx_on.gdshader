@@ -27,8 +27,10 @@ varying vec3 local_camera_pos;
 varying vec3 local_vertex_pos;
 varying flat ivec3 chunk_global_origin;
 
-bool is_solid(int state) {
-    return state > 1;
+// Steam (index 4) with .a == 0 is invisible unless solid_steam is on
+bool is_solid(ivec4 voxel) {
+    int state = voxel.r;
+    return state > 1 && !(state == 4 && voxel.a == 0 && !solid_steam);
 }
 
 bool out_of_bounds(ivec3 p, ivec3 size) {
@@ -36,16 +38,17 @@ bool out_of_bounds(ivec3 p, ivec3 size) {
 }
 
 // Voxel alpha for shadows and AO
-float get_shadow_alpha(int state) {
-    if (!is_solid(state)) return 0.0;
+float get_shadow_alpha(ivec4 voxel) {
+    if (!is_solid(voxel)) return 0.0;
+    int state = voxel.r;
     int type = (state >> 11) & 0x1F;
     if (transparent_soils && type == 3) return 0.0;
     if (state == 4) return 0.0;
     return texelFetch(color_palette, ivec2(state % 256, state / 256), 0).a;
 }
 
-bool casts_ao(int state) {
-    return get_shadow_alpha(state) > 0.5;
+bool casts_ao(ivec4 voxel) {
+    return get_shadow_alpha(voxel) > 0.5;
 }
 
 uint pcg_hash(uint seed) {
@@ -149,8 +152,7 @@ float trace_sun_shadow(vec3 origin, vec3 dir, ivec3 world_size) {
         if (out_of_bounds(map_pos, world_size)) {
             return light;
         }
-        int st = texelFetch(image, map_pos, 0).r;
-        float alpha = get_shadow_alpha(st);
+        float alpha = get_shadow_alpha(texelFetch(image, map_pos, 0));
         if (alpha > 0.5) {
             return 0.0;
         } else if (alpha > 0.0) {
@@ -178,7 +180,7 @@ float compute_voxel_ao(ivec3 voxel_pos, vec3 normal, ivec3 world_size) {
     for (int k = 0; k < 4; k++) {
         ivec3 p = base + offsets[k];
         if (!out_of_bounds(p, world_size)) {
-            if (casts_ao(texelFetch(image, p, 0).r)) {
+            if (casts_ao(texelFetch(image, p, 0))) {
                 occ += 1.0;
             }
         }
@@ -241,9 +243,10 @@ void fragment() {
 
         int state = voxel.r;
         int g_factor = voxel.g;
+        int b_factor = voxel.b;
         int a_factor = voxel.a;
 
-        if (is_solid(state)) {
+        if (is_solid(voxel)) {
             int x = state % 256;
             int y = state / 256;
             vec4 color = texelFetch(color_palette, ivec2(x, y), 0);
@@ -285,7 +288,7 @@ void fragment() {
                 } else {
                     const int l = 5+1;
                     const float steam_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20, 1.0);
-                    color.a = steam_alphas[clamp(a_factor, 0, l)];
+                    color.a = steam_alphas[clamp(a_factor, 0, l+1)];
                 }
             }
 
@@ -302,8 +305,8 @@ void fragment() {
                     if (i == 0 && hit.x > 0.0) {
                         ivec3 outside_voxel = global_voxel + ivec3(round(normal));
                         if (!out_of_bounds(outside_voxel, world_size)) {
-                            int out_state = texelFetch(image, outside_voxel, 0).r;
-                            if (is_solid(out_state) && (((out_state >> 11) & 0x1F) == type)) {
+                            ivec4 out_voxel = texelFetch(image, outside_voxel, 0);
+                            if (is_solid(out_voxel) && (((out_voxel.r >> 11) & 0x1F) == type)) {
                                 is_same_medium = true;
                             }
                         }

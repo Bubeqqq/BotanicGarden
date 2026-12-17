@@ -261,7 +261,7 @@ uvec4 check_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
         else if (r2 < .95) transparency_option = 2;
         else if (r2 < .99) transparency_option = 3;
         else               transparency_option = 4;
-        new_value = uvec4(4, 0, 0, transparency_option);
+        new_value = uvec4(4, 0, pos.y, transparency_option);
     }
 
     return new_value;

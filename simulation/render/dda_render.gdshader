@@ -16,12 +16,10 @@ varying vec3 local_camera_pos;
 varying vec3 local_vertex_pos;
 varying flat ivec3 chunk_global_origin;
 
-bool is_solid(int state) {
-    if (state <= 1) {
-        return false;
-    }
-
-    return true;
+// Steam (index 4) with .a == 0 is invisible unless solid_steam is on
+bool is_solid(ivec4 voxel) {
+    int state = voxel.r;
+    return state > 1 && !(state == 4 && voxel.a == 0 && !solid_steam);
 }
 
 uint pcg_hash(uint seed) {
@@ -163,7 +161,7 @@ void fragment() {
         int g_factor = voxel.g;
         int a_factor = voxel.a;
 
-        if (is_solid(state)) {
+        if (is_solid(voxel)) {
             int x = state % 256;
             int y = state / 256;
             vec4 color = texelFetch(color_palette, ivec2(x, y), 0);

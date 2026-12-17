@@ -243,7 +243,7 @@ public static class WorldGenerator
                 {
                     Vector2I xz = startPosition + offset * i;
                     var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-                    GD.PrintS(position);
+                    // GD.PrintS(position);
                     PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
                 }
             }
@@ -254,7 +254,7 @@ public static class WorldGenerator
                 {
                     Vector2I xz = startPosition + offset * i;
                     var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-                    GD.PrintS(position);
+                    // GD.PrintS(position);
                     PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
                 }
             }
@@ -280,7 +280,7 @@ public static class WorldGenerator
                 {
                     Vector2I xz = startPosition + offset * i;
                     var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-                    GD.PrintS(position);
+                    // GD.PrintS(position);
                     PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
                 }
             }
