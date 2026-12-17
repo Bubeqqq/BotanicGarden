@@ -88,8 +88,14 @@ vec2 intersect_box(vec3 orig, vec3 inv_dir, vec3 b_min, vec3 b_max) {
 
 bool check_highlight(ivec3 voxel_pos, uvec4 hl) {
     if (hl.w == 0u) return false;
+
     ivec3 center = ivec3(hl.xyz);
     int r = int(hl.w) - 1;
+
+    if (r == 0) {
+        return voxel_pos == center;
+    }
+
     int dx = voxel_pos.x - center.x;
     int dz = voxel_pos.z - center.z;
     int dy = abs(voxel_pos.y - center.y);
@@ -97,13 +103,15 @@ bool check_highlight(ivec3 voxel_pos, uvec4 hl) {
     if (dy <= r + 2) {
         int dist_sq = dx * dx + dz * dz;
         int r_sq = r * r;
+
         if (dist_sq <= r_sq) {
             bool is_center = (dist_sq == 0);
             bool is_border =
-            ((dx + 1) * (dx + 1) + dz * dz > r_sq) ||
-                    ((dx - 1) * (dx - 1) + dz * dz > r_sq) ||
-                    (dx * dx + (dz + 1) * (dz + 1) > r_sq) ||
-                    (dx * dx + (dz - 1) * (dz - 1) > r_sq);
+                ((dx + 1) * (dx + 1) + dz * dz > r_sq) ||
+                ((dx - 1) * (dx - 1) + dz * dz > r_sq) ||
+                (dx * dx + (dz + 1) * (dz + 1) > r_sq) ||
+                (dx * dx + (dz - 1) * (dz - 1) > r_sq);
+
             return is_center || is_border;
         }
     }

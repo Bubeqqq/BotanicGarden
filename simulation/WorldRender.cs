@@ -395,7 +395,7 @@ public partial class WorldRender : Node3D
 	
 	public void RequestGpuRaycast(Vector3 start, Vector3 dir, float maxDist, int actionType, int radius = 0, float density = 1.0f)
 	{
-		start /= _voxelSize;
+		start = ToLocal(start) / _voxelSize;
 		maxDist /= _voxelSize;
 
 		_interactionData = new InteractionPushConstant
@@ -821,7 +821,7 @@ public partial class WorldRender : Node3D
 
 	public void UpdateHighlightRay(Vector3 start, Vector3 dir, float maxDist, int radius = 0)
 	{
-		start /= _voxelSize;
+		start = ToLocal(start) / _voxelSize;
 		maxDist /= _voxelSize;
 		_highlightData = new InteractionPushConstant
 		{
