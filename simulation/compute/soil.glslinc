@@ -6,6 +6,10 @@
     A - 
 
 */
+
+// Water index (temporary)
+uint water_idx = 8193;
+
 // Soil (type 3): roots grow into soil cells. Root fields (s0 = 5 growable roots) are defined in
 // res://voxel_data/schemas/type_2_plants.json; soil itself: res://voxel_data/schemas/type_3_soil.json
 uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
@@ -60,7 +64,7 @@ uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint ti
             new_value.r = seed_d.s4;
             new_value.g = directly_above.g;
             new_value.b = pack_plant_size(1u, 0u);
-            new_value.a = directly_above.a;
+            new_value.a = 1u; // Water
             return new_value;
         }
     }
@@ -79,7 +83,7 @@ uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint ti
             new_value.r = directly_above.r;
             new_value.g = directly_above.g; // Free
             new_value.b = pack_plant_size(current_depth + 1u, current_width);
-            new_value.a = directly_above.a; // Free
+            new_value.a = 1u; // Water
             return new_value;
         }
     }
@@ -101,7 +105,7 @@ uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint ti
             new_value.r = side_root.r;
             new_value.g = side_root.g;
             new_value.b = pack_plant_size(current_depth, current_width + 1u);
-            new_value.a = side_root.a;
+            new_value.a = 1u; // Water
             return new_value;
         }
     }
@@ -109,13 +113,56 @@ uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint ti
     return new_value;
 }
 
-uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
-    if(get_soil_water(neighbors[1][1][1].a) <= 1){
-        neighbors[1][1][1].a = set_only_water_in_canal(neighbors[1][1][1].a, uint(10000 * rand_fast(pos, seed)));
+uint take_water(uvec4[3][3][3] neighbors){
+    uint a = get_soil_water(neighbors[1][1][1].a);
+    
+    if(a > max_water_level - transfer_rate)
+        return 0u;
+
+    // take water from water
+
+    uvec4 water = check_voxels_on_Y_axis(2, water_idx, neighbors);
+    if(water.r != 0u){
+        return max_water_level - a;
     }
 
+    water = check_voxels_on_Y_axis(1, water_idx, neighbors);
+    if(water.r != 0u){
+        return max_water_level - a;
+    }
+    
+    // take water from soil
+    
+    uvec4 soil = search_for_soil_with_water(neighbors, a + transfer_rate * 26);
+    if(soil.r != 0u){
+        return transfer_rate;
+    }
+    
+    return 0u;
+}
+
+uint give_back_water(uvec4[3][3][3] neighbors){
+    uint a = get_soil_water(neighbors[1][1][1].a);
+    uint min_diff = transfer_rate * 26u;
+    
+    if(a < min_diff)
+        return 0u;
+
+
+    uint max_neighbor_water = min(max_water_level - transfer_rate, a - min_diff);
+    uint count = count_soil_with_less_water(neighbors, max_neighbor_water);
+    return transfer_rate * count;
+}
+
+uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uint water = get_soil_water(neighbors[1][1][1].a);
 
+    water += take_water(neighbors);
+    water -= give_back_water(neighbors);
+    
+    if(water > 1) // Natural dry
+        water--;
+    
     if (check_voxels_on_Y_axis_by_type(2, 5, neighbors).r != 0) {
         neighbors[1][1][1].a = pack_soil_a_canal(1u, water);
     } else {

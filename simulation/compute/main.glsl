@@ -26,6 +26,10 @@ layout(push_constant, std430) uniform Params {
 	uint frame_seed;
 } params;
 
+// Water params
+const uint max_water_level = 5000u;
+const uint transfer_rate = 5u;
+
 // Tools
 #include "res://simulation/compute/common_utils.glslinc"
 
