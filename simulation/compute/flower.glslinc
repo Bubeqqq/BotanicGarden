@@ -20,8 +20,6 @@ b - bits 0-7 - flower height, bits 8-15 plant spread
 a - water level value
 
 */
-const uint max_water_level = 5000u;
-const uint transfer_rate = 5u;
 
 uint take_water(uvec4[3][3][3] neighbors, uint s0_1, uint s0_2, uint s0_3, bool y0, bool y1, bool y2){
     uint levels = uint(y0) + uint(y1) + uint(y2);

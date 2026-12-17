@@ -150,6 +150,8 @@ uvec4 search_for_soil_with_water(uvec4[3][3][3] neighbors, uint water_level) {
     for (int x = 0; x < 3; x++) {
         for (int y = 0; y < 3; y++) {
             for (int z = 0; z < 3; z++) {
+                if (x == 1 && y == 1 && z == 1) continue;
+                
                 if (get_type(neighbors[x][y][z]) == 3u && get_soil_water(neighbors[x][y][z].a) >= water_level) {
                     return neighbors[x][y][z];
                 }
@@ -157,6 +159,29 @@ uvec4 search_for_soil_with_water(uvec4[3][3][3] neighbors, uint water_level) {
         }
     }
     return uvec4(0u);
+}
+
+// Description - Count soil with less water level than required
+//
+// Params : 
+// neighboars - voxels to search
+// water_level - maximal water level
+//
+// Returns - how many voxels were found
+uint count_soil_with_less_water(uvec4[3][3][3] neighbors, uint water_level) {
+    uint sum = 0u;
+    for (int x = 0; x < 3; x++) {
+        for (int y = 0; y < 3; y++) {
+            for (int z = 0; z < 3; z++) {
+                if (x == 1 && y == 1 && z == 1) continue;
+                
+                if (get_type(neighbors[x][y][z]) == 3u && get_soil_water(neighbors[x][y][z].a) <= water_level) {
+                    sum++;
+                }
+            }
+        }
+    }
+    return sum;
 }
 
 
