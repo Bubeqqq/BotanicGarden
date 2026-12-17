@@ -120,6 +120,12 @@ public partial class WorldRender : Node3D
      /*
       *  Options file
       *     [0] = next plant index
+      *     [1] = gridWidth
+      *     [2] = gridHeight
+      *     [3] = gridDepth
+      *     [4] = minTerrainHeight
+      *     [5] = maxTerrainHeight
+      *     [6] = simulationTicks
       */
      
   
@@ -171,6 +177,7 @@ public partial class WorldRender : Node3D
          _gridDepth = options[3];
          _minTerrainHeight = options[4];
          _maxTerrainHeight = options[5];
+         _simulationTicks = options[6];
 
         StartSimulation(voxels.ToArray(), options.ToArray());
     }
@@ -268,7 +275,7 @@ public partial class WorldRender : Node3D
     private void OnSaveOptions(byte[] rawBytes)
 	{
 		ReadOnlySpan<int> plantIndex = MemoryMarshal.Cast<byte, int>(rawBytes);
-		var options = new int[6];
+		var options = new int[7];
 
 		options[0] = plantIndex[0];
 		options[1] = _gridWidth;
@@ -276,6 +283,7 @@ public partial class WorldRender : Node3D
 		options[3] = _gridDepth;
 		options[4] = _minTerrainHeight;
 		options[5] = _maxTerrainHeight;
+        options[6] = _simulationTicks;
 
 		byte[] bytes = MemoryMarshal.AsBytes(options.AsSpan()).ToArray();
 		File.WriteAllBytes(Path.Combine(_simulationSavePath, "options.conf"), bytes);
