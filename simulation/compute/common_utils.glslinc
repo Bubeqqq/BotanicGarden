@@ -150,8 +150,8 @@ uvec4 search_for_soil_with_water(uvec4[3][3][3] neighbors, uint water_level) {
     for (int x = 0; x < 3; x++) {
         for (int y = 0; y < 3; y++) {
             for (int z = 0; z < 3; z++) {
-                if (get_type(neighbors[x][y][z]) == 3u && get_soil_water(neighbors[1][1][1].a) >= water_level) {
-                    return neighbors[1][1][1];
+                if (get_type(neighbors[x][y][z]) == 3u && get_soil_water(neighbors[x][y][z].a) >= water_level) {
+                    return neighbors[x][y][z];
                 }
             }
         }
@@ -272,8 +272,62 @@ uvec4 search_for_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0, uint
 uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint water_level){
     for(int x = 0; x < 3; x++){
         for(int z = 0; z < 3; z++){
+            if(x == 1 && y == 1 && z == 1)
+                continue;
+            
             if(is_flower_sub(neighbors[x][y][z], s0) && neighbors[x][y][z].a >= water_level){
                 return neighbors[x][y][z];
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+// Description - Finds the first plant voxel with subtype s0 or s0_2 and at least water_level in channel A on layer y.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// s0 - target plant part ID
+// s0_2 - target plant part ID
+// water_level - minimum required value in channel A
+//
+// Returns - matching voxel RGBA, or uvec4(0u) if none found.
+uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2, uint water_level){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(x == 1 && y == 1 && z == 1)
+                continue;
+            
+            uvec4 v = neighbors[x][y][z];
+            if (v.a >= water_level && (is_flower_sub(v, s0) || is_flower_sub(v, s0_2))) {
+                return v;
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+// Description - Finds the first plant voxel with subtype s0 or s0_2 or s0_3 and at least water_level in channel A on layer y.
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - horizontal layer index (0..2)
+// s0 - target plant part ID
+// s0_2 - target plant part ID
+// s0_3 - target plant part ID
+// water_level - minimum required value in channel A
+//
+// Returns - matching voxel RGBA, or uvec4(0u) if none found.
+uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2, uint s0_3, uint water_level){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(x == 1 && y == 1 && z == 1)
+                continue;
+            
+            uvec4 v = neighbors[x][y][z];
+            if (v.a >= water_level && (is_flower_sub(v, s0) || is_flower_sub(v, s0_2) || is_flower_sub(v, s0_3))) {
+                return v;
             }
         }
     }

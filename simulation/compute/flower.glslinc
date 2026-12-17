@@ -20,6 +20,89 @@ b - bits 0-7 - flower height, bits 8-15 plant spread
 a - water level value
 
 */
+const uint stalk_max_water_level = 5000u;
+const uint stalk_water_transfer_rate = 100u;
+
+uint take_water(uvec4[3][3][3] neighbors, uint s0_1, uint s0_2, uint s0_3, bool y0, bool y1, bool y2, uint transfer_rate){
+    uint levels = uint(y0) + uint(y1) + uint(y2);
+    
+    if(y0){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, s0_2, s0_3, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return stalk_water_transfer_rate; // Add water
+        }
+    }
+    
+    if(y1){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, s0_2, s0_3, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return stalk_water_transfer_rate; // Add water
+        }
+    }
+    
+    if(y2){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, s0_2, s0_3, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return stalk_water_transfer_rate; // Add water
+        }
+    }
+    
+    return 0u;
+}
+
+uint take_water(uvec4[3][3][3] neighbors, uint s0_1, uint s0_2, bool y0, bool y1, bool y2, uint transfer_rate){
+    uint levels = uint(y0) + uint(y1) + uint(y2);
+
+    if(y0){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, s0_2, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return transfer_rate; // Add water
+        }
+    }
+
+    if(y1){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, s0_2, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return transfer_rate; // Add water
+        }
+    }
+
+    if(y2){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, s0_2, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return transfer_rate; // Add water
+        }
+    }
+
+    return 0u;
+}
+
+uint take_water(uvec4[3][3][3] neighbors, uint s0_1, bool y0, bool y1, bool y2, uint transfer_rate){
+    uint levels = uint(y0) + uint(y1) + uint(y2);
+
+    if(y0){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return stalk_water_transfer_rate; // Add water
+        }
+    }
+
+    if(y1){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return stalk_water_transfer_rate; // Add water
+        }
+    }
+
+    if(y2){
+        uvec4 roots = search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, transfer_rate * 9u * levels);
+        if(roots.r != 0u){
+            return stalk_water_transfer_rate; // Add water
+        }
+    }
+
+    return 0u;
+}
 uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 new_value = neighbors[1][1][1];
     FlowerData d = get_flower_data(new_value.r);
@@ -37,6 +120,12 @@ uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time
             if (d.s2 != 0u) {
                 new_value.r = d.s2;
             }
+        }
+
+        // Water
+        
+        if(new_value.a <= stalk_max_water_level - stalk_water_transfer_rate){
+            new_value.a += take_water(neighbors, 6u, 2u, true, true, false, stalk_water_transfer_rate);
         }
     } else if (d.s0 == 5u) { // growable roots
         float stop_speed = float(d.s4 > 0u ? d.s4 : 60u) * 0.0001;
@@ -71,11 +160,22 @@ uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time
                 new_value.a += d.s3; // Add water
             }
             else{ // If not roots, search for soil to absorb water
-                uvec4 soil = search_for_soil_with_water(neighbors, 0u);
+                uvec4 soil = search_for_soil_with_water(neighbors, d.s3 * 9u);
                 if(soil.r != 0){
                     new_value.a += d.s3; // Add water
                 }
             }
+        }
+    }else if(d.s0 == 2u){ // Stalk
+        // Water
+        if(new_value.a <= stalk_max_water_level - stalk_water_transfer_rate){
+            new_value.a += take_water(neighbors, 6u, 2u, true, true, false, stalk_water_transfer_rate);
+        }
+    }else if(d.s0 == 3u || d.s0 == 4u){
+        // Water
+        
+        if(new_value.a <= stalk_max_water_level - stalk_water_transfer_rate){
+            new_value.a += take_water(neighbors, 2u, 3u, 4u, true, true, false, stalk_water_transfer_rate);
         }
     }
 
