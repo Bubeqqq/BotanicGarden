@@ -1,5 +1,8 @@
 // Air (index 0): plants and falling blocks move into air cells. The fields read here are defined in
 // res://voxel_data/schemas/type_2_plants.json and type_4_falling_blocks.json.
+
+const uint min_water_to_grow = 500u;
+
 uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 new_value = neighbors[1][1][1];
     float r = rand_fast(pos, seed);
@@ -12,19 +15,19 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
         uint max_petal_radius = cd.s6 > 0u ? cd.s6 : 1u;
 
         // If max_petal_radius == 1, then create leaf only next to center
-        bool can_place_petal = (max_petal_radius == 1u) ? (center_cardinal.r != 0u) : true;
+        uvec4 src_center = (max_petal_radius == 1u) ? center_cardinal : center_any;
 
-        if (cd.s2 != 0u && can_place_petal && r < bloom_speed) {
+        if (cd.s2 != 0u && src_center.r != 0u && src_center.a >= min_water_to_grow && r < bloom_speed) {
             new_value.r = cd.s2;
-            new_value.g = center_any.g; // Unique index of flower
-            new_value.b = pack_plant_size(get_plant_height(center_any.b), 1u); // Setting distance to center to 1
-            new_value.a = center_any.a; // Free
+            new_value.g = src_center.g;
+            new_value.b = pack_plant_size(get_plant_height(src_center.b), 1u);
+            new_value.a = 1u;
             return new_value;
         }
     }
     
     uvec4 center_up = search_flower_sideways(neighbors, 2, 3u); // Voxel diagonaly below the center
-    if (center_up.r != 0u) {
+    if (center_up.r != 0u && center_up.a >= min_water_to_grow) {
         FlowerData cd = get_flower_data(center_up.r);
         uint crown_height = cd.s5 > 0u ? cd.s5 : 1u; //max crown heigth
         float bloom_speed = float(cd.s4 > 0u ? cd.s4 : 10000u) * 0.0001;
@@ -33,13 +36,13 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
             new_value.r = cd.s2;
             new_value.g = center_up.g; // Unique index of flower
             new_value.b = pack_plant_size(get_plant_height(center_up.b), 1u); // Distance to center set to 1
-            new_value.a = center_up.a; // Free
+            new_value.a = 1u; // Water
             return new_value;
         }
     }
     
     uvec4 side_leaf = search_flower_sideways(neighbors, 1, 4u); //Searching for leaf around
-    if (side_leaf.r != 0u) {
+    if (side_leaf.r != 0u && side_leaf.a >= min_water_to_grow) {
         FlowerData ld = get_flower_data(side_leaf.r);
         uint current_radius = get_plant_spread(side_leaf.b); // Distance to center
         uint max_radius = ld.s6 > 0u ? ld.s6 : 1u; // Max distance to center
@@ -49,13 +52,13 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
             new_value.r = ld.s2;
             new_value.g = side_leaf.g; // Unique index of flower
             new_value.b = pack_plant_size(get_plant_height(side_leaf.b), current_radius + 1u); // Adding the distance
-            new_value.a = side_leaf.a; // Free
+            new_value.a = 1u; // Water
             return new_value;
         }
     }
     
     uvec4 bottom_voxel = neighbors[1][0][1]; // Is growable stalk beneath
-    if (is_flower_sub(bottom_voxel, 1u)) {
+    if (is_flower_sub(bottom_voxel, 1u) && bottom_voxel.a >= min_water_to_grow) {
         FlowerData sd = get_flower_data(bottom_voxel.r);
         float grow_speed = float(sd.s4 > 0u ? sd.s4 : 10u) * 0.0001;
         uint max_height = sd.s5 > 0u ? sd.s5 : 12u;
@@ -68,14 +71,14 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
                     new_value.r = sd.s3;
                     new_value.g = bottom_voxel.g; // Unique index of flower
                     new_value.b = pack_plant_size(current_height + 1u, 0u);
-                    new_value.a = bottom_voxel.a; // Free
+                    new_value.a = 1u; // Water
                     return new_value;
                 }
             } else if (r < grow_speed && count_flower_on_Y_axis(neighbors, 1, 1u, 2u) == 0u) { // check for growing the stalk
                 new_value.r = bottom_voxel.r;
                 new_value.g = bottom_voxel.g; // Unique index of flower
                 new_value.b = pack_plant_size(current_height + 1u, 0u);
-                new_value.a = bottom_voxel.a; // Free
+                new_value.a = 1u; // Water
                 return new_value;
             }
         } else { // Branch of the flower
@@ -89,14 +92,14 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
                     new_value.r = sd.s3;
                     new_value.g = bottom_voxel.g;
                     new_value.b = pack_plant_size(current_height + 1u, current_spread);
-                    new_value.a = bottom_voxel.a;
+                    new_value.a = 1; // Water
                     return new_value;
                 }
             }
         }
     }
     
-    if (is_flower_sub(bottom_voxel, 0u)&& bottom_voxel.g != 1u) { // Below is seed
+    if (is_flower_sub(bottom_voxel, 0u) && bottom_voxel.g != 1u && bottom_voxel.a >= min_water_to_grow) { // Below is seed
         FlowerData seed_d = get_flower_data(bottom_voxel.r);
         float germ_speed = float(seed_d.s5 > 0u ? seed_d.s5 : 1u) * 0.0001;
 
@@ -104,7 +107,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
             new_value.r = seed_d.s2;
             new_value.g = bottom_voxel.g; // Unique index of flower
             new_value.b = pack_plant_size(2u, 0u);
-            new_value.a = bottom_voxel.a; // Free
+            new_value.a = 1; // Water
             return new_value;
         }
     }
@@ -113,7 +116,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     ivec2 dir_to_stalk = ivec2(0, 0);
     uvec4 side_stalk = search_stalk_sideways(neighbors, 1, along_x, dir_to_stalk); // searching for stalk next to voxel
 
-    if (side_stalk.r != 0u && neighbors[1][0][1].r == 0u && neighbors[1][2][1].r == 0u) { // next to is a growable stalk, and upper and lower neighboard is air
+    if (side_stalk.r != 0u && side_stalk.a >= min_water_to_grow && neighbors[1][0][1].r == 0u && neighbors[1][2][1].r == 0u) { // next to is a growable stalk, and upper and lower neighboard is air
         FlowerData sd = get_flower_data(side_stalk.r);
         uint max_height = sd.s5 > 0u ? sd.s5 : 12u;
         uint max_buds = sd.s7 > 0u ? sd.s7 : 1u; // Max number of branches
@@ -150,7 +153,7 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
                 new_value.r = side_stalk.r;
                 new_value.g = side_stalk.g;
                 new_value.b = pack_plant_size(stalk_height, current_spread + 1u);
-                new_value.a = side_stalk.a;
+                new_value.a = 1u; // Water
                 return new_value;
             }
         }
