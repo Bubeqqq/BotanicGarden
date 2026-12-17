@@ -6,7 +6,6 @@ namespace BotanicGarden.Menu;
 
 public partial class MainMenu : Control
 {
-	[Export] private AudioStreamPlayer _audioPlayer;
 	[Export(PropertyHint.File, "*.tscn")] private string _simulationScenePath = "res://simulation/simulation.tscn";
 
 	private VBoxContainer _mainButtons;
@@ -22,6 +21,7 @@ public partial class MainMenu : Control
 	private SpinBox _heightSpin;
 	private SpinBox _minHeightSpin;
 	private SpinBox _maxHeightSpin;
+	private SpinBox _waterLevelSpin;
 
 	private ConfirmationDialog _deleteConfirmDialog;
 	private string _pendingDeletePath = string.Empty;
@@ -45,6 +45,7 @@ public partial class MainMenu : Control
 		_heightSpin = GetNode<SpinBox>($"{grid}/HeightSpinBox");
 		_minHeightSpin = GetNode<SpinBox>($"{grid}/MinHeightSpinBox");
 		_maxHeightSpin = GetNode<SpinBox>($"{grid}/MaxHeightSpinBox");
+		_waterLevelSpin = GetNode<SpinBox>($"{grid}/WaterSpinBox");
 
 		_deleteConfirmDialog = GetNode<ConfirmationDialog>("SavesPanel/DeleteConfirmDialog");
 		_deleteConfirmDialog.Confirmed += OnDeleteConfirmed;
@@ -54,9 +55,6 @@ public partial class MainMenu : Control
 		_mainButtons.Visible = true;
 		_errorLabel.Text = string.Empty;
 
-		HSlider volSlider = GetNode<HSlider>("OptionsPanel/VBoxContainer/AudioControl");
-		_audioPlayer.Playing = true;
-		volSlider.Value = SettingsManager.Volume;
 		GetNode<Button>($"{root}/SaveFolderButton").Pressed += SaveManager.OpenSavesFolder;
 
 		GetNode<Button>("MainButtons/Start").Pressed += OpenSavesPanel;
@@ -168,7 +166,8 @@ public partial class MainMenu : Control
 			GridDepth: (int)_depthSpin.Value,
 			GridHeight: (int)_heightSpin.Value,
 			MinTerrainHeight: (int)_minHeightSpin.Value,
-			MaxTerrainHeight: (int)_maxHeightSpin.Value
+			MaxTerrainHeight: (int)_maxHeightSpin.Value,
+			WaterLevel: (int)_waterLevelSpin.Value
 		);
 
 		if (!SaveManager.TryPrepareNewSave(_saveNameInput.Text, worldParams, out string error))
@@ -190,9 +189,13 @@ public partial class MainMenu : Control
 
 		_maxHeightSpin.MinValue = _minHeightSpin.MinValue + 1;
 		_maxHeightSpin.MaxValue = height - 1;
+		_waterLevelSpin.MaxValue = height - 1;
 
 		if (_maxHeightSpin.Value >= height)
 			_maxHeightSpin.Value = height - 1;
+		if (_waterLevelSpin.Value >= height)
+			_waterLevelSpin.Value = height - 1;
+
 
 		_minHeightSpin.MaxValue = _maxHeightSpin.Value - 1;
 

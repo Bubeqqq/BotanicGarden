@@ -1,24 +1,35 @@
+using BotanicGarden.Common.UI;
 using Godot;
-using System;
 
 namespace BotanicGarden.Menu;
 
 public partial class Options : Button
 {
-	// Called when the node enters the scene tree for the first time.
+	[Export] private ControlsPanel _controlsPanel;
+	[Export] private VBoxContainer _mainButtons;
+
 	public override void _Ready()
 	{
+		_mainButtons ??= GetNode<VBoxContainer>("..");
+
+		if (_controlsPanel != null)
+		{
+			_controlsPanel.Visible = false;
+			_controlsPanel.CloseRequested += OnOptionsClosed;
+		}
 	}
 
-	// Called every frame. 'delta' is the elapsed time since the previous frame.
-	public override void _Process(double delta)
-	{
-	}
 	public void _on_options_pressed()
 	{
-	Panel options = GetNode<Panel>($"../../OptionsPanel");
-	options.Visible = true;
-	VBoxContainer main_buttons = GetNode<VBoxContainer>($"..");
-		main_buttons.Visible=false;
+		if (_controlsPanel == null) return;
+
+		_controlsPanel.Visible = true;
+		_mainButtons.Visible = false;
+	}
+
+	private void OnOptionsClosed()
+	{
+		_controlsPanel.Visible = false;
+		_mainButtons.Visible = true;
 	}
 }

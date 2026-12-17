@@ -9,6 +9,37 @@
 [ext_resource type="Shader" uid="uid://ch3dakk0y77ta" path="res://simulation/sky_shader/simple_sky_shader.gdshader" id="7_3bcky"]
 [ext_resource type="Script" uid="uid://cjvcdoi1frlv1" path="res://ui/pause_menu/PauseMenu.cs" id="7_of0dj"]
 [ext_resource type="Script" uid="uid://d2i58mtaskj31" path="res://ui/item_bar/HotbarUI.cs" id="8_r5sx4"]
+[ext_resource type="Script" uid="uid://b40laxqq4fgr2" path="res://ui/options_menu/ControlsPanel.cs" id="9_xdq6s"]
+[ext_resource type="AudioStream" uid="uid://buwwhtbhhgp3p" path="res://menu/assets/jammin_bread.mp3" id="11_0dffi"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0dffi"]
+bg_color = Color(0, 0.8392157, 0.4392157, 0.84313726)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_brhiq"]
+bg_color = Color(3.706068e-06, 0.7673041, 0.39898324, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_21doc"]
+bg_color = Color(0, 0.9243921, 0.48553985, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_offset = Vector2(0, 3.41)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7gphy"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_spvsi"]
+bg_color = Color(0.105882354, 0.10980392, 0.10980392, 0.9411765)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glbon"]
 bg_color = Color(0, 0.8392157, 0.4392157, 0.84313726)
@@ -56,9 +87,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5194893, 0)
 script = ExtResource("1_nsnmm")
 WorldEnv = NodePath("WorldEnvironment")
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=1958936380 node_paths=PackedStringArray("SelectedBlockColor", "SelectedBlockLabel", "worldRender", "selectedBlockPanel", "hotbarPanel", "RadiusLabel", "DensityLabel")]
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1958936380 node_paths=PackedStringArray("ControlsPanel", "SelectedBlockColor", "SelectedBlockLabel", "worldRender", "selectedBlockPanel", "hotbarPanel", "RadiusLabel", "DensityLabel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
 script = ExtResource("2_qcdiq")
+ControlsPanel = NodePath("CanvasLayer/ControlsPanel")
 SelectedBlockColor = NodePath("CanvasLayer/MarginContainer/VBoxContainer/HBoxContainer/AspectRatioContainer/SelectedBlockColor")
 SelectedBlockLabel = NodePath("CanvasLayer/MarginContainer/VBoxContainer/HBoxContainer/SelectedBlockLabel")
 worldRender = NodePath("..")
@@ -198,19 +230,165 @@ custom_minimum_size = Vector2(600, 180)
 layout_mode = 2
 script = ExtResource("6_of0dj")
 
-[node name="PausePanel" type="Panel" parent="Player/CanvasLayer" unique_id=650586529 node_paths=PackedStringArray("_worldRender")]
-custom_minimum_size = Vector2(500, 500)
+[node name="ItemBarContainer" type="MarginContainer" parent="Player/CanvasLayer" unique_id=1343592435]
+visibility_layer = 2
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = -40.0
+offset_right = 20.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_bottom = 15
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Player/CanvasLayer/ItemBarContainer" unique_id=1536391784 node_paths=PackedStringArray("CameraController")]
+layout_mode = 2
+script = ExtResource("8_r5sx4")
+CameraController = NodePath("../../..")
+
+[node name="ControlsPanel" type="PanelContainer" parent="Player/CanvasLayer" unique_id=1622040792 node_paths=PackedStringArray("_audioPlayer")]
+custom_minimum_size = Vector2(300, 0)
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = -20.0
-offset_right = 20.0
-offset_bottom = 20.0
+offset_left = -91.5
+offset_top = -86.0
+offset_right = 91.5
+offset_bottom = 86.0
 grow_horizontal = 2
 grow_vertical = 2
+size_flags_horizontal = 4
+script = ExtResource("9_xdq6s")
+_audioPlayer = NodePath("../../../AudioStreamPlayer")
+
+[node name="MarginContainer" type="MarginContainer" parent="Player/CanvasLayer/ControlsPanel" unique_id=1172763725]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer" unique_id=1498571120]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=1691053593]
+layout_mode = 2
+text = "Controls & Settings"
+
+[node name="TabContainer" type="TabContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=1179522910]
+unique_name_in_owner = true
+layout_mode = 2
+clip_tabs = false
+
+[node name="HSeparator" type="HSeparator" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=563121731]
+layout_mode = 2
+
+[node name="SettingsBox" type="VBoxContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=381223911]
+layout_mode = 2
+
+[node name="FovRow" type="HBoxContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox" unique_id=1866521618]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/FovRow" unique_id=1594659814]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "FOV:"
+
+[node name="FovSlider" type="HSlider" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/FovRow" unique_id=734095320]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 50.0
+max_value = 110.0
+value = 75.0
+
+[node name="FovValue" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/FovRow" unique_id=1610232067]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(45, 0)
+layout_mode = 2
+
+[node name="SensRow" type="HBoxContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox" unique_id=310619759]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/SensRow" unique_id=1098302540]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Sensitivity:"
+
+[node name="SensSlider" type="HSlider" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/SensRow" unique_id=1239090974]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 1.0
+value = 50.0
+
+[node name="SensValue" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/SensRow" unique_id=411113923]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(45, 0)
+layout_mode = 2
+
+[node name="VolumeRow" type="HBoxContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox" unique_id=256811736]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/VolumeRow" unique_id=555211678]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Volume"
+
+[node name="VolumeSlider" type="HSlider" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/VolumeRow" unique_id=1058012571]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.02
+value = 1.0
+
+[node name="VolumeValue" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/VolumeRow" unique_id=855835616]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(45, 0)
+layout_mode = 2
+
+[node name="HSeparator2" type="HSeparator" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=913823004]
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=1668746790]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_0dffi")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
+text = "Close"
+
+[node name="PausePanel" type="Panel" parent="Player/CanvasLayer" unique_id=650586529 node_paths=PackedStringArray("_worldRender")]
+custom_minimum_size = Vector2(400, 400)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -281.5
+offset_right = 250.0
+offset_bottom = 281.5
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_spvsi")
 script = ExtResource("7_of0dj")
 _worldRender = NodePath("../../..")
 
@@ -222,6 +400,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 25
+alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=1214695114]
 layout_mode = 2
@@ -294,6 +473,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+size_flags_vertical = 8
 theme_override_font_sizes/font_size = 27
 theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
@@ -302,27 +482,15 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
 text = "Back to Menu"
 
 [node name="UnsavedDialog" type="ConfirmationDialog" parent="Player/CanvasLayer/PausePanel" unique_id=34073266]
-
-[node name="ItemBarContainer" type="MarginContainer" parent="Player/CanvasLayer" unique_id=1343592435]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -40.0
-offset_right = 20.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_constants/margin_bottom = 15
-
-[node name="HBoxContainer" type="HBoxContainer" parent="Player/CanvasLayer/ItemBarContainer" unique_id=1536391784 node_paths=PackedStringArray("CameraController")]
-layout_mode = 2
-script = ExtResource("8_r5sx4")
-CameraController = NodePath("../../..")
+oversampling_override = 1.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=931127614]
 environment = SubResource("Environment_qgop2")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="WorldEnvironment" unique_id=187436339]
 environment = SubResource("Environment_qgop2")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1805014712]
+stream = ExtResource("11_0dffi")
+volume_db = -20.0
+parameters/looping = true

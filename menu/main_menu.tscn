@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://dfxnjohp1tckn" path="res://menu/Back.cs" id="5_glbon"]
 [ext_resource type="Script" uid="uid://c4g6ikvbrhys0" path="res://menu/AudioControl.cs" id="6_qe12f"]
 [ext_resource type="AudioStream" uid="uid://buwwhtbhhgp3p" path="res://menu/assets/jammin_bread.mp3" id="7_8qtwp"]
+[ext_resource type="Script" uid="uid://b40laxqq4fgr2" path="res://ui/options_menu/ControlsPanel.cs" id="9_l5uyn"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_nlkkf"]
 texture = ExtResource("2_jix8l")
@@ -21,7 +22,7 @@ corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 shadow_offset = Vector2(0, 3.41)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_06t4h"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_brhiq"]
 bg_color = Color(3.706068e-06, 0.7673041, 0.39898324, 1)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
@@ -29,7 +30,7 @@ corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 shadow_offset = Vector2(0, 3.41)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rhts7"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_21doc"]
 bg_color = Color(0, 0.9243921, 0.48553985, 1)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
@@ -37,7 +38,7 @@ corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 shadow_offset = Vector2(0, 3.41)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fxmcq"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7gphy"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4eolq"]
 bg_color = Color(0.13725491, 0.83137256, 0.49411765, 0.84313726)
@@ -46,7 +47,7 @@ corner_radius_top_right = 30
 corner_radius_bottom_right = 30
 corner_radius_bottom_left = 30
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glbon"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0dffi"]
 bg_color = Color(0, 0.8392157, 0.4392157, 0.84313726)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
@@ -62,7 +63,7 @@ thickness = 3
 color = Color(0, 0.5637721, 0.946446, 1)
 thickness = 4
 
-[node name="MainMenu" type="Control" unique_id=331423028 node_paths=PackedStringArray("_audioPlayer")]
+[node name="MainMenu" type="Control" unique_id=331423028]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -70,7 +71,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_jix8l")
-_audioPlayer = NodePath("AudioStreamPlayer")
 
 [node name="Background" type="Panel" parent="." unique_id=2073588408]
 layout_mode = 1
@@ -107,13 +107,13 @@ theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 36
 theme_override_styles/normal = SubResource("StyleBoxFlat_fxmcq")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
 text = "Simulation
 "
 
-[node name="Options" type="Button" parent="MainButtons" unique_id=448141666]
+[node name="Options" type="Button" parent="MainButtons" unique_id=448141666 node_paths=PackedStringArray("_controlsPanel", "_mainButtons")]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -122,12 +122,14 @@ theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 36
 theme_override_styles/normal = SubResource("StyleBoxFlat_fxmcq")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
 text = "Options
 "
 script = ExtResource("3_nlkkf")
+_controlsPanel = NodePath("../../ControlsPanel")
+_mainButtons = NodePath("..")
 
 [node name="Exit" type="Button" parent="MainButtons" unique_id=1357601098]
 layout_mode = 2
@@ -138,9 +140,9 @@ theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 36
 theme_override_styles/normal = SubResource("StyleBoxFlat_fxmcq")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
 text = "Exit
 "
 script = ExtResource("4_8qtwp")
@@ -167,6 +169,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="OptionsPanel" type="Panel" parent="." unique_id=28396291]
+visible = false
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -196,10 +199,10 @@ grow_vertical = 0
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 36
-theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+theme_override_styles/normal = SubResource("StyleBoxFlat_0dffi")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
 text = "Close
 "
 script = ExtResource("5_glbon")
@@ -238,6 +241,7 @@ _audioPlayer = NodePath("../../../AudioStreamPlayer")
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1109316376]
 stream = ExtResource("7_8qtwp")
 volume_db = -20.0
+parameters/looping = true
 
 [node name="SavesPanel" type="Panel" parent="." unique_id=999371590]
 custom_minimum_size = Vector2(600, 0)
@@ -366,6 +370,16 @@ custom_minimum_size = Vector2(100, 30)
 layout_mode = 2
 value = 45.0
 
+[node name="WaterLabel" type="Label" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1697797176]
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Water Level"
+horizontal_alignment = 1
+
+[node name="WaterSpinBox" type="SpinBox" parent="SavesPanel/VBoxContainer/WorldParamsGrid" unique_id=1053318179]
+layout_mode = 2
+value = 24.0
+
 [node name="SavePanelButtons" type="VBoxContainer" parent="SavesPanel/VBoxContainer" unique_id=728756248]
 layout_mode = 2
 theme_override_constants/separation = 19
@@ -376,10 +390,10 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 27
-theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+theme_override_styles/normal = SubResource("StyleBoxFlat_0dffi")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
 text = "Create
 "
 
@@ -388,16 +402,138 @@ custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 27
-theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
-theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+theme_override_styles/normal = SubResource("StyleBoxFlat_0dffi")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
 text = "Back"
 
 [node name="DeleteConfirmDialog" type="ConfirmationDialog" parent="SavesPanel" unique_id=1518546975]
 ok_button_text = "Delete"
 dialog_text = "Delete Save
 "
+
+[node name="ControlsPanel" type="PanelContainer" parent="." unique_id=1206973181 node_paths=PackedStringArray("_audioPlayer")]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -91.5
+offset_top = -86.0
+offset_right = 91.5
+offset_bottom = 86.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 4
+script = ExtResource("9_l5uyn")
+_audioPlayer = NodePath("../AudioStreamPlayer")
+
+[node name="MarginContainer" type="MarginContainer" parent="ControlsPanel" unique_id=2013373928]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxContainer" type="VBoxContainer" parent="ControlsPanel/MarginContainer" unique_id=658968336]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=771247922]
+layout_mode = 2
+text = "Controls & Settings"
+
+[node name="TabContainer" type="TabContainer" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=786886873]
+unique_name_in_owner = true
+layout_mode = 2
+clip_tabs = false
+
+[node name="HSeparator" type="HSeparator" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=777773862]
+layout_mode = 2
+
+[node name="SettingsBox" type="VBoxContainer" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=53510986]
+layout_mode = 2
+
+[node name="FovRow" type="HBoxContainer" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox" unique_id=1746654631]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/FovRow" unique_id=593198316]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "FOV:"
+
+[node name="FovSlider" type="HSlider" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/FovRow" unique_id=1314381461]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 50.0
+max_value = 110.0
+value = 75.0
+
+[node name="FovValue" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/FovRow" unique_id=306875218]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(45, 0)
+layout_mode = 2
+
+[node name="SensRow" type="HBoxContainer" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox" unique_id=2069076082]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/SensRow" unique_id=1037124756]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Sensitivity:"
+
+[node name="SensSlider" type="HSlider" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/SensRow" unique_id=473437999]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 1.0
+value = 1.0
+
+[node name="SensValue" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/SensRow" unique_id=1703582630]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(45, 0)
+layout_mode = 2
+
+[node name="VolumeRow" type="HBoxContainer" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox" unique_id=847132841]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/VolumeRow" unique_id=810699671]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Volume"
+
+[node name="VolumeSlider" type="HSlider" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/VolumeRow" unique_id=627023006]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.02
+value = 1.0
+
+[node name="VolumeValue" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/SettingsBox/VolumeRow" unique_id=1453602129]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(45, 0)
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=2058501603]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_0dffi")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_brhiq")
+theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
+text = "Close"
 
 [connection signal="pressed" from="MainButtons/Start" to="." method="_on_start_pressed"]
 [connection signal="pressed" from="MainButtons/Options" to="MainButtons/Options" method="_on_options_pressed"]
