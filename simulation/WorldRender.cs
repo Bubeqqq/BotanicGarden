@@ -76,9 +76,9 @@ public partial class WorldRender : Node3D
 	// Compute Shader data Buffers
 	private Rid _voxelData;
 	private Rid _plantIndex;
-    private Rid _simulationTimer;
+	private Rid _simulationTimer;
 
-    private int _simulationTicks = 0;
+	private int _simulationTicks = 0;
 	
 	//References
 
@@ -87,97 +87,104 @@ public partial class WorldRender : Node3D
 	private Texture2Drd _displayHighlightTex;
 	private bool _highlightRequested = false;
 	private InteractionPushConstant _highlightData;
-    
-    //Analysis Shader
-    private Rid _analysisShader, _analysisPipeline;
-    private Rid _analysisUniformSetA;
-    private Rid _analysisVoxelCount;
-    private int _framesPerAnalysis = 20;
-    private int _frameTimer = 0;
-    private uint _analysisBufferSize;
-    
-    private readonly byte[] _simPushConstant = new byte[4];
-    private readonly byte[] _interactPushBytes = new byte[Marshal.SizeOf<InteractionPushConstant>()];
-    private Callable _onAnalysisCompletedCallable;
-    
+	
+	//Analysis Shader
+	private Rid _analysisShader, _analysisPipeline;
+	private Rid _analysisUniformSetA;
+	private Rid _analysisVoxelCount;
+	private int _framesPerAnalysis = 20;
+	private int _frameTimer = 0;
+	private uint _analysisBufferSize;
+	
+	private readonly byte[] _simPushConstant = new byte[4];
+	private readonly byte[] _interactPushBytes = new byte[Marshal.SizeOf<InteractionPushConstant>()];
+	private Callable _onAnalysisCompletedCallable;
+	
 	//Analysis
 	public event Action<GardenAnalysisSnapshot> AnalysisUpdated;
 	public GardenAnalysisSnapshot LatestAnalysis { get; private set; }
 	private double _totalSimTime = 0.0;
-    //FPS counter
-    
-    private double _fpsAccumTime = 0.0;
-    private int _fpsFrames = 0;
-    private int _currentFps = 0;
+	//FPS counter
+	
+	private double _fpsAccumTime = 0.0;
+	private int _fpsFrames = 0;
+	private int _currentFps = 0;
 
-    private int _simStepsCounter = 0;
-    private double _currentSimStepsPerSec = 0.0;
-    
-    //Simulation loading and saving
-    private Callable _onSimulationSaveRequested;
-    private Callable _onOptionsSaveRequested;
-    private string _simulationSavePath;
-     /*
-      *  Options file
-      *     [0] = next plant index
-      */
-     
+	private int _simStepsCounter = 0;
+	private double _currentSimStepsPerSec = 0.0;
+	
+	//Simulation loading and saving
+	private Callable _onSimulationSaveRequested;
+	private Callable _onOptionsSaveRequested;
+	private string _simulationSavePath;
+	 /*
+	  *  Options file
+	  *     [0] = next plant index
+	  *     [1] = gridWidth
+	  *     [2] = gridHeight
+	  *     [3] = gridDepth
+	  *     [4] = minTerrainHeight
+	  *     [5] = maxTerrainHeight
+	  *     [6] = simulationTicks
+	  *	 	[7] = waterLevel
+	  */
+	 
   
-     // Sky
-     [Export] public WorldEnvironment WorldEnv;
-     private Shader _skyShader;
-     private Shader _skyShaderRTX;
+	 // Sky
+	 [Export] public WorldEnvironment WorldEnv;
+	 private Shader _skyShader;
+	 private Shader _skyShaderRTX;
 	 // Saves
 	 public double TimeSinceLastSave { get; private set; } = 0.0;
 	public bool IsSaving => _pendingSaveCallbacks > 0;
 	public event Action SaveCompleted;
 
 	private int _pendingSaveCallbacks = 0;
-     
+	 
 	public override void _Ready()
 	{
-        //SetBackground(new Color(0.1f, 0.15f, 0.25f));
-        //AddLight();
-        
-        _skyShader = GD.Load<Shader>("res://simulation/sky_shader/simple_sky_shader.gdshader");
-        _skyShaderRTX = GD.Load<Shader>("res://simulation/sky_shader/sky_shader.gdshader");
-        
-        if (!string.IsNullOrEmpty(SaveManager.CurrentSavePath) && !SaveManager.IsNewSave)
-    {
-        _simulationSavePath = SaveManager.CurrentSavePath;
-        LoadSimulationFromFile(SaveManager.CurrentSavePath);
-    }
-    else
-    {
-        _simulationSavePath = SaveManager.CurrentSavePath;
-        var p = SaveManager.CurrentWorldParams;
-        GenerateNewSimulation(p.GridWidth, p.GridDepth, p.GridHeight, p.MinTerrainHeight, p.MaxTerrainHeight, p.WaterLevel);
+		//SetBackground(new Color(0.1f, 0.15f, 0.25f));
+		//AddLight();
+		
+		_skyShader = GD.Load<Shader>("res://simulation/sky_shader/simple_sky_shader.gdshader");
+		_skyShaderRTX = GD.Load<Shader>("res://simulation/sky_shader/sky_shader.gdshader");
+		
+		if (!string.IsNullOrEmpty(SaveManager.CurrentSavePath) && !SaveManager.IsNewSave)
+	{
+		_simulationSavePath = SaveManager.CurrentSavePath;
+		LoadSimulationFromFile(SaveManager.CurrentSavePath);
+	}
+	else
+	{
+		_simulationSavePath = SaveManager.CurrentSavePath;
+		var p = SaveManager.CurrentWorldParams;
+		GenerateNewSimulation(p.GridWidth, p.GridDepth, p.GridHeight, p.MinTerrainHeight, p.MaxTerrainHeight, p.WaterLevel);
 
-        if (!string.IsNullOrEmpty(_simulationSavePath))
-            SaveSimulationToFile(_simulationSavePath);
-    }
+		if (!string.IsNullOrEmpty(_simulationSavePath))
+			SaveSimulationToFile(_simulationSavePath);
+	}
 	}
 
-    public void LoadSimulationFromFile(string path)
-    {
-        byte[] rawBytesWorld = File.ReadAllBytes(path + "/save.sim");
-        ReadOnlySpan<ushort> voxels = MemoryMarshal.Cast<byte, ushort>(rawBytesWorld);
-        
-        byte[] rawBytesOptions = File.ReadAllBytes(path + "/options.conf");
-        ReadOnlySpan<int> options = MemoryMarshal.Cast<byte, int>(rawBytesOptions);
-        
-         _gridWidth = options[1];
-         _gridHeight = options[2];
-         _gridDepth = options[3];
-         _minTerrainHeight = options[4];
-         _maxTerrainHeight = options[5];
-		 _waterLevel = options[6];
+	public void LoadSimulationFromFile(string path)
+	{
+		byte[] rawBytesWorld = File.ReadAllBytes(path + "/save.sim");
+		ReadOnlySpan<ushort> voxels = MemoryMarshal.Cast<byte, ushort>(rawBytesWorld);
+		
+		byte[] rawBytesOptions = File.ReadAllBytes(path + "/options.conf");
+		ReadOnlySpan<int> options = MemoryMarshal.Cast<byte, int>(rawBytesOptions);
+		
+		 _gridWidth = options[1];
+		 _gridHeight = options[2];
+		 _gridDepth = options[3];
+		 _minTerrainHeight = options[4];
+		 _maxTerrainHeight = options[5];
+		 _simulationTicks = options[6];
+		 _waterLevel = options[7];
 
+		StartSimulation(voxels.ToArray(), options.ToArray());
+	}
 
-        StartSimulation(voxels.ToArray(), options.ToArray());
-    }
-
-    public void SaveSimulationToFile(string path)
+	public void SaveSimulationToFile(string path)
 	{
 		if (IsSaving || string.IsNullOrWhiteSpace(path))
 			return;
@@ -192,7 +199,7 @@ public partial class WorldRender : Node3D
 		_rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
 	}
 
-    public void GenerateNewSimulation(
+	public void GenerateNewSimulation(
 		int gridWidth,
 		int gridDepth,
 		int gridHeight,
@@ -200,58 +207,58 @@ public partial class WorldRender : Node3D
 		int maxTerrainHeight,
 		int waterLevel
 	)
-    { 
-        _gridDepth = gridDepth;
-        _gridHeight = gridHeight;
-        _gridWidth = gridWidth;
+	{ 
+		_gridDepth = gridDepth;
+		_gridHeight = gridHeight;
+		_gridWidth = gridWidth;
 
-        _minTerrainHeight = minTerrainHeight;
-        _maxTerrainHeight = maxTerrainHeight;
+		_minTerrainHeight = minTerrainHeight;
+		_maxTerrainHeight = maxTerrainHeight;
 
-        _waterLevel = waterLevel;
-        
-        Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
-        var voxels = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterLevel);
-        
-        StartSimulation(voxels, new int[1]);
-    }
-
-    private void StartSimulation(ushort[] world, int[] options)
-    {
-        _useAtoB = true;
+		_waterLevel = waterLevel;
 		
-        _timer = 0.0; 
-        _frameTimer = 0; 
-        _totalSimTime = 0.0; 
-        _simStepsCounter = 0;
-        TimeSinceLastSave = 0.0;
-        CleanupGpuResources();
-        
-        GD.Print("Voxel Renderer");
-        GD.Print($"Plant index: {options[0]}");
+		Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
+		var voxels = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterLevel);
 		
-        _rd = RenderingServer.GetRenderingDevice();
-		
-        SetupMaterial("res://simulation/render/dda_render.gdshader", "res://simulation/render/dda_render_rtx_on.gdshader");
-        ApplyColorsAs2DTexture();
-        SetupChunks();
-        
-        _onAnalysisCompletedCallable = Callable.From<byte[]>(OnAnalysisCompleted);
-        _onSimulationSaveRequested = Callable.From<byte[]>(OnSaveSimulation);
-        _onOptionsSaveRequested = Callable.From<byte[]>(OnSaveOptions);
-        
-        SetupPingPongBuffers(world);
-		
-        SetupComputeShaderData("res://voxel_data/voxel_data.json", options[0]);
-        SetComputeShader("res://simulation/compute/main.glsl", 0.02f);
+		StartSimulation(voxels, new int[1]);
+	}
 
-        SetupInteractionShader("res://simulation/compute/interaction.glsl");
-        SetupAnalysisShader("res://simulation/compute/Analysis.glsl");
-        
-        GD.Print("Done");
-    }
+	private void StartSimulation(ushort[] world, int[] options)
+	{
+		_useAtoB = true;
+		
+		_timer = 0.0; 
+		_frameTimer = 0; 
+		_totalSimTime = 0.0; 
+		_simStepsCounter = 0;
+		TimeSinceLastSave = 0.0;
+		CleanupGpuResources();
+		
+		GD.Print("Voxel Renderer");
+		GD.Print($"Plant index: {options[0]}");
+		
+		_rd = RenderingServer.GetRenderingDevice();
+		
+		SetupMaterial("res://simulation/render/dda_render.gdshader", "res://simulation/render/dda_render_rtx_on.gdshader");
+		ApplyColorsAs2DTexture();
+		SetupChunks();
+		
+		_onAnalysisCompletedCallable = Callable.From<byte[]>(OnAnalysisCompleted);
+		_onSimulationSaveRequested = Callable.From<byte[]>(OnSaveSimulation);
+		_onOptionsSaveRequested = Callable.From<byte[]>(OnSaveOptions);
+		
+		SetupPingPongBuffers(world);
+		
+		SetupComputeShaderData("res://voxel_data/voxel_data.json", options[0]);
+		SetComputeShader("res://simulation/compute/main.glsl", 0.02f);
 
-    private void OnSaveSimulation(byte[] rawBytes)
+		SetupInteractionShader("res://simulation/compute/interaction.glsl");
+		SetupAnalysisShader("res://simulation/compute/Analysis.glsl");
+		
+		GD.Print("Done");
+	}
+
+	private void OnSaveSimulation(byte[] rawBytes)
 	{
 		File.WriteAllBytes(Path.Combine(_simulationSavePath, "save.sim"), rawBytes);
 		OnSingleSaveFinished();
@@ -266,11 +273,11 @@ public partial class WorldRender : Node3D
 			SaveCompleted?.Invoke();
 		}
 	}
-    
-    private void OnSaveOptions(byte[] rawBytes)
+	
+	private void OnSaveOptions(byte[] rawBytes)
 	{
 		ReadOnlySpan<int> plantIndex = MemoryMarshal.Cast<byte, int>(rawBytes);
-		var options = new int[7];
+		var options = new int[8];
 
 		options[0] = plantIndex[0];
 		options[1] = _gridWidth;
@@ -278,57 +285,59 @@ public partial class WorldRender : Node3D
 		options[3] = _gridDepth;
 		options[4] = _minTerrainHeight;
 		options[5] = _maxTerrainHeight;
-		options[6] = _waterLevel;
+		
+		options[6] = _simulationTicks;
+		options[7] = _waterLevel;
 
 		byte[] bytes = MemoryMarshal.AsBytes(options.AsSpan()).ToArray();
 		File.WriteAllBytes(Path.Combine(_simulationSavePath, "options.conf"), bytes);
 		OnSingleSaveFinished();
 	}
-    
-    public void SetTransparentSoil(bool transparent)
-    {
-        _material.SetShaderParameter("transparent_soils", transparent);
-    }
+	
+	public void SetTransparentSoil(bool transparent)
+	{
+		_material.SetShaderParameter("transparent_soils", transparent);
+	}
 
 	public void SetSolidSteam(bool solid_steam)
-    {
-        _material.SetShaderParameter("solid_steam", solid_steam);
-    }
-    
-    public void SetVisibleWaterLevel(bool water)
-    {
-        _material.SetShaderParameter("show_water_levels", water);
-    }
+	{
+		_material.SetShaderParameter("solid_steam", solid_steam);
+	}
+	
+	public void SetVisibleWaterLevel(bool water)
+	{
+		_material.SetShaderParameter("show_water_levels", water);
+	}
 
-    public void SetRTX(bool rtx)
-    {
-        if (rtx)
-        {
-            _material.Shader = _rtxShader;
-            
-            if (WorldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
-            {
-                skyMat.Shader = _skyShaderRTX;
-            }
-        }
-        else
-        {
-            _material.Shader = _defaultShader;
-            //SetBackground(new Color(0.1f, 0.15f, 0.25f));
-            //AddLight();
-            
-            if (WorldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
-            {
-                skyMat.Shader = _skyShader;
-            }
-        }
-    }
-    
-    public void SetTerrainVisualisation(bool visualisation)
-    {
-        _material.SetShaderParameter("show_territories", visualisation);
-    }
-    
+	public void SetRTX(bool rtx)
+	{
+		if (rtx)
+		{
+			_material.Shader = _rtxShader;
+			
+			if (WorldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
+			{
+				skyMat.Shader = _skyShaderRTX;
+			}
+		}
+		else
+		{
+			_material.Shader = _defaultShader;
+			//SetBackground(new Color(0.1f, 0.15f, 0.25f));
+			//AddLight();
+			
+			if (WorldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
+			{
+				skyMat.Shader = _skyShader;
+			}
+		}
+	}
+	
+	public void SetTerrainVisualisation(bool visualisation)
+	{
+		_material.SetShaderParameter("show_territories", visualisation);
+	}
+	
 	private void SetupInteractionShader(string path)
 	{
 		var shaderFile = GD.Load<RDShaderFile>(path);
@@ -360,30 +369,30 @@ public partial class WorldRender : Node3D
 		_interactUniformSetB = _rd.UniformSetCreate(new Godot.Collections.Array<RDUniform> { uniformB, uniformB_HL }, _interactionShader, 0);
 	}
 
-    public void SetupAnalysisShader(string path)
-    {
-        var shaderFile = GD.Load<RDShaderFile>(path);
-        _analysisShader = _rd.ShaderCreateFromSpirV(shaderFile.GetSpirV());
-        _analysisPipeline = _rd.ComputePipelineCreate(_analysisShader);
-        
-        _analysisBufferSize = (ushort.MaxValue + 1) * sizeof(uint);
-        _analysisVoxelCount = _rd.StorageBufferCreate(_analysisBufferSize);
+	public void SetupAnalysisShader(string path)
+	{
+		var shaderFile = GD.Load<RDShaderFile>(path);
+		_analysisShader = _rd.ShaderCreateFromSpirV(shaderFile.GetSpirV());
+		_analysisPipeline = _rd.ComputePipelineCreate(_analysisShader);
+		
+		_analysisBufferSize = (ushort.MaxValue + 1) * sizeof(uint);
+		_analysisVoxelCount = _rd.StorageBufferCreate(_analysisBufferSize);
 
-        var uniformA = new RDUniform { UniformType = RenderingDevice.UniformType.Image, Binding = 0 };
-        uniformA.AddId(_texA);
+		var uniformA = new RDUniform { UniformType = RenderingDevice.UniformType.Image, Binding = 0 };
+		uniformA.AddId(_texA);
 
-        var voxelCountUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 1 };
-        voxelCountUniform.AddId(_analysisVoxelCount);
+		var voxelCountUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 1 };
+		voxelCountUniform.AddId(_analysisVoxelCount);
 
-        var voxelDataUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 2 };
-        voxelDataUniform.AddId(_voxelData);
+		var voxelDataUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 2 };
+		voxelDataUniform.AddId(_voxelData);
 
-        _analysisUniformSetA = _rd.UniformSetCreate(
-            new Godot.Collections.Array<RDUniform> { uniformA, voxelCountUniform, voxelDataUniform },
-            _analysisShader, 0);
-    }
-    
-    
+		_analysisUniformSetA = _rd.UniformSetCreate(
+			new Godot.Collections.Array<RDUniform> { uniformA, voxelCountUniform, voxelDataUniform },
+			_analysisShader, 0);
+	}
+	
+	
 	public void RequestGpuRaycast(Vector3 start, Vector3 dir, float maxDist, int actionType, int radius = 0, float density = 1.0f)
 	{
 		start /= _voxelSize;
@@ -429,9 +438,9 @@ public partial class WorldRender : Node3D
 		_material.SetShaderParameter("chunk_spacing", _chunkSpacing);
 		_material.SetShaderParameter("chunk_size", new Vector3I(_chunkWidth, _chunkHeight, _chunkDepth));*/
 		
-        _defaultShader = GD.Load<Shader>(path);
-        _rtxShader = GD.Load<Shader>(rtxPath);
-        
+		_defaultShader = GD.Load<Shader>(path);
+		_rtxShader = GD.Load<Shader>(rtxPath);
+		
 		_material = new ShaderMaterial();
 		_material.Shader = _defaultShader;
 		_material.SetShaderParameter("grid_size", new Vector3I(_chunkWidth, _chunkHeight, _chunkDepth));
@@ -487,9 +496,9 @@ public partial class WorldRender : Node3D
 		byte[] plantIndexByte = BitConverter.GetBytes((uint)plantIndex);
 		_plantIndex = _rd.StorageBufferCreate((uint) plantIndexByte.Length, plantIndexByte);
 
-        byte[] simulationTimerByte = BitConverter.GetBytes((uint)1);
-        _simulationTimer = _rd.StorageBufferCreate((uint)simulationTimerByte.Length, simulationTimerByte);
-    }
+		byte[] simulationTimerByte = BitConverter.GetBytes((uint)1);
+		_simulationTimer = _rd.StorageBufferCreate((uint)simulationTimerByte.Length, simulationTimerByte);
+	}
 	
 	private void SetComputeShader(string computePath, float timePerSimulation)
 	{
@@ -517,9 +526,9 @@ public partial class WorldRender : Node3D
 		
 		var plantIndexUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 3 };
 		plantIndexUniform.AddId(_plantIndex);
-        
-        var simulationTimerUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 4 };
-        simulationTimerUniform.AddId(_simulationTimer);
+		
+		var simulationTimerUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 4 };
+		simulationTimerUniform.AddId(_simulationTimer);
 		
 		var uniformInA = new RDUniform { UniformType = RenderingDevice.UniformType.Image, Binding = 0 };
 		uniformInA.AddId(_texA);
@@ -652,163 +661,163 @@ public partial class WorldRender : Node3D
 
 		AnalysisUpdated?.Invoke(LatestAnalysis);
 	}
-    
-	public override void _Process(double delta)
-    {
-		TimeSinceLastSave += delta;
-        _fpsAccumTime += delta;
-        _fpsFrames++;
-
-        if (_fpsAccumTime >= 0.5)
-        {
-            _currentFps = Mathf.RoundToInt(_fpsFrames / _fpsAccumTime);
-            _currentSimStepsPerSec = _simStepsCounter / _fpsAccumTime;
-
-            GD.Print($"FPS: {_currentFps} | Sim/s: {_currentSimStepsPerSec:0.0}");
-
-            _fpsAccumTime = 0.0;
-            _fpsFrames = 0;
-            _simStepsCounter = 0;
-        }
-        
-        _timer += delta;
-
-        if (_timer > _timePerSimulation)
-        {
-            _timer -= _timePerSimulation;
-            _frameTimer += 1;
-            _simStepsCounter++;
-			_totalSimTime += _timePerSimulation;
-            _simulationTicks++;
-        }
-        else
-        {
-            return;
-        }
-
-        uint groupsX = (uint)Mathf.CeilToInt(_gridWidth / _workGroupSize.X);
-        uint groupsY = (uint)Mathf.CeilToInt(_gridHeight / _workGroupSize.Y);
-        uint groupsZ = (uint)Mathf.CeilToInt(_gridDepth / _workGroupSize.Z);
-
-        bool runAnalysis = _frameTimer >= _framesPerAnalysis && _useAtoB;
-        if (runAnalysis)
-        {
-            _frameTimer = 0;
-            _rd.BufferClear(_analysisVoxelCount, 0, _analysisBufferSize);
-        }
-        
-        if (_interactionRequested || _highlightRequested)
-        {
-            var interactList = _rd.ComputeListBegin();
-            _rd.ComputeListBindComputePipeline(interactList, _interactionPipeline);
-
-            var interactSet = _useAtoB ? _interactUniformSetA : _interactUniformSetB;
-            _rd.ComputeListBindUniformSet(interactList, interactSet, 0);
-
-            var currentData = _interactionRequested ? _interactionData : _highlightData;
-            MemoryMarshal.Write(_interactPushBytes, in currentData);
-
-            _rd.ComputeListSetPushConstant(interactList, _interactPushBytes, (uint)_interactPushBytes.Length);
-            _rd.ComputeListDispatch(interactList, 1, 1, 1);
-            _rd.ComputeListEnd();
-
-            _interactionRequested = false;
-            _highlightRequested = false;
-        }
-        
-        if (runAnalysis)
-        {
-            var analysisList = _rd.ComputeListBegin();
-            _rd.ComputeListBindComputePipeline(analysisList, _analysisPipeline);
-            _rd.ComputeListBindUniformSet(analysisList, _analysisUniformSetA, 0);
-            _rd.ComputeListDispatch(analysisList, groupsX, groupsY, groupsZ);
-            _rd.ComputeListEnd();
-        }
-        
-        byte[] simulationTicksBytes = BitConverter.GetBytes(_simulationTicks);
-        _rd.BufferUpdate(_simulationTimer, 0u, (uint)simulationTicksBytes.Length, simulationTicksBytes);
-        
-        var simList = _rd.ComputeListBegin();
-        _rd.ComputeListBindComputePipeline(simList, _pipeline);
-
-        var currentUniformSet = _useAtoB ? _uniformSetAtoB : _uniformSetBtoA;
-        _rd.ComputeListBindUniformSet(simList, currentUniformSet, 0);
-
-        BitConverter.TryWriteBytes(_simPushConstant, GD.Randi());
-        _rd.ComputeListSetPushConstant(simList, _simPushConstant, (uint)_simPushConstant.Length);
-
-        _rd.ComputeListDispatch(simList, groupsX, groupsY, groupsZ);
-        _rd.ComputeListEnd();
-        
-        if (runAnalysis)
-        {
-            _rd.BufferGetDataAsync(_analysisVoxelCount, _onAnalysisCompletedCallable);
-        }
-        
-        _material.SetShaderParameter("image", _useAtoB ? _displayTexB : _displayTexA);
-        _useAtoB = !_useAtoB;
-    }
 	
-    public override void _Notification(int what)
-    {
-        if (what == NotificationPredelete && _rd != null)
-        {
-            CleanupGpuResources();
-        }
-    }
-    
-    private void CleanupGpuResources()
-    {
-        if (_rd == null)
-            return;
+	public override void _Process(double delta)
+	{
+		TimeSinceLastSave += delta;
+		_fpsAccumTime += delta;
+		_fpsFrames++;
 
-        if (_displayTexA != null) 
-        {
-            _displayTexA.TextureRdRid = new Rid();
-            _displayTexA = null;
-        }
-        if (_displayTexB != null)
-        {
-            _displayTexB.TextureRdRid = new Rid();
-            _displayTexB = null;
-        }
-        if (_displayHighlightTex != null)
-        {
-            _displayHighlightTex.TextureRdRid = new Rid();
-            _displayHighlightTex = null;
-        }
+		if (_fpsAccumTime >= 0.5)
+		{
+			_currentFps = Mathf.RoundToInt(_fpsFrames / _fpsAccumTime);
+			_currentSimStepsPerSec = _simStepsCounter / _fpsAccumTime;
 
-        FreeIfValid(ref _uniformSetAtoB);
-        FreeIfValid(ref _uniformSetBtoA);
-        FreeIfValid(ref _interactUniformSetA);
-        FreeIfValid(ref _interactUniformSetB);
-        FreeIfValid(ref _analysisUniformSetA);
+			GD.Print($"FPS: {_currentFps} | Sim/s: {_currentSimStepsPerSec:0.0}");
 
-        FreeIfValid(ref _pipeline);
-        FreeIfValid(ref _interactionPipeline);
-        FreeIfValid(ref _analysisPipeline);
+			_fpsAccumTime = 0.0;
+			_fpsFrames = 0;
+			_simStepsCounter = 0;
+		}
+		
+		_timer += delta;
 
-        FreeIfValid(ref _shader);
-        FreeIfValid(ref _interactionShader);
-        FreeIfValid(ref _analysisShader);
+		if (_timer > _timePerSimulation)
+		{
+			_timer -= _timePerSimulation;
+			_frameTimer += 1;
+			_simStepsCounter++;
+			_totalSimTime += _timePerSimulation;
+			_simulationTicks++;
+		}
+		else
+		{
+			return;
+		}
 
-        FreeIfValid(ref _texA);
-        FreeIfValid(ref _texB);
-        FreeIfValid(ref _highlightTex);
+		uint groupsX = (uint)Mathf.CeilToInt(_gridWidth / _workGroupSize.X);
+		uint groupsY = (uint)Mathf.CeilToInt(_gridHeight / _workGroupSize.Y);
+		uint groupsZ = (uint)Mathf.CeilToInt(_gridDepth / _workGroupSize.Z);
 
-        FreeIfValid(ref _voxelData);
-        FreeIfValid(ref _plantIndex);
-        FreeIfValid(ref _analysisVoxelCount);
-    }
+		bool runAnalysis = _frameTimer >= _framesPerAnalysis && _useAtoB;
+		if (runAnalysis)
+		{
+			_frameTimer = 0;
+			_rd.BufferClear(_analysisVoxelCount, 0, _analysisBufferSize);
+		}
+		
+		if (_interactionRequested || _highlightRequested)
+		{
+			var interactList = _rd.ComputeListBegin();
+			_rd.ComputeListBindComputePipeline(interactList, _interactionPipeline);
 
-    private void FreeIfValid(ref Rid rid)
-    {
-        if (rid.IsValid)
-        {
-            _rd.FreeRid(rid);
-            rid = new Rid();
-        }
-    }
+			var interactSet = _useAtoB ? _interactUniformSetA : _interactUniformSetB;
+			_rd.ComputeListBindUniformSet(interactList, interactSet, 0);
+
+			var currentData = _interactionRequested ? _interactionData : _highlightData;
+			MemoryMarshal.Write(_interactPushBytes, in currentData);
+
+			_rd.ComputeListSetPushConstant(interactList, _interactPushBytes, (uint)_interactPushBytes.Length);
+			_rd.ComputeListDispatch(interactList, 1, 1, 1);
+			_rd.ComputeListEnd();
+
+			_interactionRequested = false;
+			_highlightRequested = false;
+		}
+		
+		if (runAnalysis)
+		{
+			var analysisList = _rd.ComputeListBegin();
+			_rd.ComputeListBindComputePipeline(analysisList, _analysisPipeline);
+			_rd.ComputeListBindUniformSet(analysisList, _analysisUniformSetA, 0);
+			_rd.ComputeListDispatch(analysisList, groupsX, groupsY, groupsZ);
+			_rd.ComputeListEnd();
+		}
+		
+		byte[] simulationTicksBytes = BitConverter.GetBytes(_simulationTicks);
+		_rd.BufferUpdate(_simulationTimer, 0u, (uint)simulationTicksBytes.Length, simulationTicksBytes);
+		
+		var simList = _rd.ComputeListBegin();
+		_rd.ComputeListBindComputePipeline(simList, _pipeline);
+
+		var currentUniformSet = _useAtoB ? _uniformSetAtoB : _uniformSetBtoA;
+		_rd.ComputeListBindUniformSet(simList, currentUniformSet, 0);
+
+		BitConverter.TryWriteBytes(_simPushConstant, GD.Randi());
+		_rd.ComputeListSetPushConstant(simList, _simPushConstant, (uint)_simPushConstant.Length);
+
+		_rd.ComputeListDispatch(simList, groupsX, groupsY, groupsZ);
+		_rd.ComputeListEnd();
+		
+		if (runAnalysis)
+		{
+			_rd.BufferGetDataAsync(_analysisVoxelCount, _onAnalysisCompletedCallable);
+		}
+		
+		_material.SetShaderParameter("image", _useAtoB ? _displayTexB : _displayTexA);
+		_useAtoB = !_useAtoB;
+	}
+	
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete && _rd != null)
+		{
+			CleanupGpuResources();
+		}
+	}
+	
+	private void CleanupGpuResources()
+	{
+		if (_rd == null)
+			return;
+
+		if (_displayTexA != null) 
+		{
+			_displayTexA.TextureRdRid = new Rid();
+			_displayTexA = null;
+		}
+		if (_displayTexB != null)
+		{
+			_displayTexB.TextureRdRid = new Rid();
+			_displayTexB = null;
+		}
+		if (_displayHighlightTex != null)
+		{
+			_displayHighlightTex.TextureRdRid = new Rid();
+			_displayHighlightTex = null;
+		}
+
+		FreeIfValid(ref _uniformSetAtoB);
+		FreeIfValid(ref _uniformSetBtoA);
+		FreeIfValid(ref _interactUniformSetA);
+		FreeIfValid(ref _interactUniformSetB);
+		FreeIfValid(ref _analysisUniformSetA);
+
+		FreeIfValid(ref _pipeline);
+		FreeIfValid(ref _interactionPipeline);
+		FreeIfValid(ref _analysisPipeline);
+
+		FreeIfValid(ref _shader);
+		FreeIfValid(ref _interactionShader);
+		FreeIfValid(ref _analysisShader);
+
+		FreeIfValid(ref _texA);
+		FreeIfValid(ref _texB);
+		FreeIfValid(ref _highlightTex);
+
+		FreeIfValid(ref _voxelData);
+		FreeIfValid(ref _plantIndex);
+		FreeIfValid(ref _analysisVoxelCount);
+	}
+
+	private void FreeIfValid(ref Rid rid)
+	{
+		if (rid.IsValid)
+		{
+			_rd.FreeRid(rid);
+			rid = new Rid();
+		}
+	}
 
 	public void UpdateHighlightRay(Vector3 start, Vector3 dir, float maxDist, int radius = 0)
 	{
