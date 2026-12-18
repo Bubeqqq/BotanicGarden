@@ -23,6 +23,8 @@
 // Cells that gravity treats as empty: air (index 0) and grass (type 5).
 // Every cell this returns true for must run check_gravity_blocks (calculate_air in the
 // main.glsl dispatch), otherwise the source clears itself and nobody pulls the block.
+
+// Canal a is for dying after spawning in
 bool is_airlike(uvec4 voxel) {
     uint type = (voxel.r >> 11u) & 0x1Fu;
     return voxel.r == 0u   // air

@@ -34,6 +34,14 @@ const uint TICKS_BETWEEN_SOIL_DRYING = 3u;
 // Plants dying
 const uint TICKS_BETWEEN_PLANTS_DRYING = 3u;
 
+// Grass
+const uint TICKS_BETWEEN_GRASS_DRYING = 1u;
+const uint WATER_PER_DRYING_IN_GRASS = 10u;
+
+
+// Water index
+const uint WATER_IDX = 8193;
+
 
 // Tools
 #include "res://simulation/compute/common_utils.glslinc"

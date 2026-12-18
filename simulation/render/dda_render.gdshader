@@ -195,7 +195,7 @@ void fragment() {
             }
             }else if(type == 5){
                 if(transparent_soils || show_water_levels || show_territories){
-                    color.a = 0.01;
+                    //color.a = 0.01;
                 }
             }else if(type == 2){
                 //Change color to show water levels

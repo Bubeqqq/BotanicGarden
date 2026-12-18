@@ -1,3 +1,10 @@
+/*
+* CANALS
+* R - INDEX
+* G - HEIGHT
+* B - FREE
+* A - WATER LEVEL
+*/
 
 bool is_grass_on_top(uvec4[3][3][3] neighbors){
     return (
@@ -12,7 +19,27 @@ bool is_grass_on_top(uvec4[3][3][3] neighbors){
 
 uvec4 calculate_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
+
+    // WATER
     
+    uvec4 water = check_voxels_around(WATER_IDX, neighbors);
+    if(water.r != 0){ // Water founded
+        current_value.a = MAX_WATER_LEVEL; // Set water level to maximum
+    }
+
+    if(current_value.a < 2){
+        uvec4 grass = find_grass_on_y_axis_with_minimal_water(2, current_value.a, neighbors); // Above is grass with more water
+        if(grass.r != 0){
+            current_value.a = grass.a; // Simple way, copy its water
+        }
+    }
+    
+    if(current_value.a >= WATER_PER_DRYING_IN_GRASS && time % TICKS_BETWEEN_GRASS_DRYING == 0) // Natural drying
+        current_value.a -= WATER_PER_DRYING_IN_GRASS;
+    
+    // STOP GROWING
+    
+    // Stop growing if grass is already on top
     if(is_grass_on_top(neighbors)){
         FlowerData data = get_flower_data(current_value.r);
 
@@ -23,9 +50,12 @@ uvec4 calculate_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
 
     float r = rand_fast(pos, seed);
     
-    if(r < float(current_value.g) * 0.05 || current_value.g >= 2){
+    // Have a chance based on the height to stop growing
+    // Chance to stop = Height * 5%
+    // Or height is over 2, then stop immediatly 
+    // Calculate only for growable grass
+    if (r < float(current_value.g) * 0.05 || current_value.g >= 2){
         FlowerData data = get_flower_data(current_value.r);
-
         if(data.s0 >= 1 && data.s0 <= 4){
             return uvec4(data.s2, current_value.g, current_value.b, current_value.a);
         }
