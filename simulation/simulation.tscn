@@ -277,13 +277,31 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TitleLabel" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=1691053593]
+[node name="TitleMarginContainer" type="MarginContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=1581401795]
 layout_mode = 2
+theme_override_constants/margin_right = 12
+
+[node name="TitleHBoxContainer" type="HBoxContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/TitleMarginContainer" unique_id=467059340]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="KeyLabel" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/TitleMarginContainer/TitleHBoxContainer" unique_id=1375046664]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.8627451, 0.3529412, 1)
+theme_override_font_sizes/font_size = 26
+text = "[TAB]"
+
+[node name="TitleLabel" type="Label" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer/TitleMarginContainer/TitleHBoxContainer" unique_id=17502048]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
 text = "Controls & Settings"
+horizontal_alignment = 1
 
 [node name="TabContainer" type="TabContainer" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=1179522910]
 unique_name_in_owner = true
 layout_mode = 2
+tab_alignment = 1
 clip_tabs = false
 
 [node name="HSeparator" type="HSeparator" parent="Player/CanvasLayer/ControlsPanel/MarginContainer/VBoxContainer" unique_id=563121731]
@@ -373,7 +391,8 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_21doc")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_7gphy")
 text = "Close"
 
-[node name="PausePanel" type="Panel" parent="Player/CanvasLayer" unique_id=650586529 node_paths=PackedStringArray("_worldRender")]
+[node name="PausePanel" type="Panel" parent="Player/CanvasLayer" unique_id=650586529 node_paths=PackedStringArray("_worldRender", "_cameraMovement")]
+visible = false
 custom_minimum_size = Vector2(400, 400)
 anchors_preset = 8
 anchor_left = 0.5
@@ -391,6 +410,8 @@ size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_spvsi")
 script = ExtResource("7_of0dj")
 _worldRender = NodePath("../../..")
+_cameraMovement = NodePath("../..")
+_mainMenuScenePath = "uid://bdcc0xw23oamx"
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Player/CanvasLayer/PausePanel" unique_id=1406130924]
 layout_mode = 1
@@ -400,7 +421,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 25
-alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=1214695114]
 layout_mode = 2
@@ -468,6 +488,17 @@ horizontal_alignment = 1
 
 [node name="HSeparator2" type="HSeparator" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=636493376]
 layout_mode = 2
+
+[node name="OptionsButton" type="Button" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=1179169268]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 27
+theme_override_styles/normal = SubResource("StyleBoxFlat_glbon")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_06t4h")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rhts7")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fxmcq")
+text = "Options"
 
 [node name="MenuButton" type="Button" parent="Player/CanvasLayer/PausePanel/VBoxContainer" unique_id=1398661029]
 custom_minimum_size = Vector2(200, 0)

@@ -2,18 +2,21 @@ using Godot;
 using System.IO;
 using BotanicGarden.Common.Saves;
 using BotanicGarden.Simulation;
+using BotanicGarden.Player;
 
 namespace BotanicGarden.UI;
 
 public partial class PauseMenu : Panel
 {
 	[Export] private WorldRender _worldRender;
+	[Export] private CameraMovement _cameraMovement;
 	[Export(PropertyHint.File, "*.tscn")] private string _mainMenuScenePath = "res://menu/main_menu.tscn";
 
 	private Button _resumeButton;
 	private Button _overwriteButton;
 	private Button _saveAsButton;
 	private Button _menuButton;
+	private Button _optionsButton;
 	private LineEdit _saveAsInput;
 	private Label _currentSaveLabel;
 	private Label _statusLabel;
@@ -37,11 +40,13 @@ public partial class PauseMenu : Panel
 		_statusLabel = GetNode<Label>($"{root}/StatusLabel");
 		_menuButton = GetNode<Button>($"{root}/MenuButton");
 		_unsavedDialog = GetNode<ConfirmationDialog>("UnsavedDialog");
+		_optionsButton = GetNode<Button>($"{root}/OptionsButton");
 
 		_resumeButton.Pressed += CloseMenu;
 		_overwriteButton.Pressed += OnOverwritePressed;
 		_saveAsButton.Pressed += OnSaveAsPressed;
 		_menuButton.Pressed += OnExitToMenuPressed;
+		_optionsButton.Pressed += OnOptionsPressed;
 
 		_unsavedDialog.OkButtonText = "Save and Exit";
 		_unsavedDialog.CancelButtonText = "Cancel";
@@ -89,7 +94,11 @@ public partial class PauseMenu : Panel
 		_saveAsInput.Text = string.Empty;
 		RefreshUiState();
 	}
-
+	private void OnOptionsPressed()
+	{
+		CloseMenu();
+		_cameraMovement.SetOptionsOpen(true);
+	}
 	private void CloseMenu()
 	{
 		if (_worldRender != null && _worldRender.IsSaving)
