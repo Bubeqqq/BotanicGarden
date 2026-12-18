@@ -10,7 +10,10 @@ uvec4 calculate_rain(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) 
 
     // check if the block below accepts water
     // currently set to any grass block
-    if (neighbors[1][0][1].r >= 10241 && neighbors[1][0][1].r <= 10248) {
+    bool grass_below = neighbors[1][0][1].r >= 10241 && neighbors[1][0][1].r <= 10248;
+    bool soil_below = (neighbors[1][0][1].r >> 11u) == 3u;
+    bool water_below = neighbors[1][0][1].r  == 2u;
+    if (grass_below || soil_below || water_below) {
         current_value.g = 1;
     }
 

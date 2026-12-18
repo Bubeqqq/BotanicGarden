@@ -1,5 +1,5 @@
 // g channel - last y position
-// b channel - lifetime
+// b channel - rain transparency override
 // a channel - corresponds to a specific alpha value | dda_render.gdshader, ~200 line
 
 uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
@@ -8,11 +8,13 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
 
     bool reached_ceiling = current_value.g == pos.y;
 
+    current_value.b = was_raining(time) && !reached_ceiling ? 1 : 0;
+
     int new_state = 0;
-    if (was_raining(time) && reached_ceiling && r < 0.002 && neighbors[1][0][1].r == 0) {
-        new_state = 1; // rain
-    } else if (was_raining(time) && reached_ceiling && r < 0.004) {
-        new_state = 2; // disappear
+    if (was_raining(time) && reached_ceiling && r < 0.001 && neighbors[1][0][1].r == 0) {
+        new_state = 1; // rain; only lowest layer
+    } else if (was_raining(time) && reached_ceiling && r < 0.002) {
+        new_state = 2; // disappear; every steam block
     }
 
     if (new_state == 1) return uvec4(3, 0, 0, 0);
@@ -21,7 +23,6 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
     // if (current_value.g == pos.y) current_value.a = 0;
     
     // Update parameters
-    current_value.b++;
     current_value.g = pos.y;
     return current_value;
 }

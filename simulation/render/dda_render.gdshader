@@ -163,6 +163,7 @@ void fragment() {
 
         int state = voxel.r;
         int g_factor = voxel.g;
+        int b_factor = voxel.b;
         int a_factor = voxel.a;
 
         if (is_solid(voxel)) {
@@ -205,6 +206,8 @@ void fragment() {
             }else if(state == 4){
                 if (solid_steam) {
                     color.a = 1.0;
+                } else if (b_factor > 0) {
+                    color.a = 0.0;
                 } else {
                     const int l = 5+1;
                     const float steam_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20, 1.0);

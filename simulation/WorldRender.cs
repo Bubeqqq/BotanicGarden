@@ -758,8 +758,7 @@ public partial class WorldRender : Node3D
 		
 		byte[] simulationTicksBytes = BitConverter.GetBytes(_simulationTicks);
 		_rd.BufferUpdate(_simulationTimer, 0u, (uint)simulationTicksBytes.Length, simulationTicksBytes);
-
-		_rd.BufferClear(_simulationWeather, (uint)(_simulationTicks & 1) * 4, 4);
+		// steam_count needs no clear here: main.glsl resets the slot itself (thread 0,0,0)
 		
 		var simList = _rd.ComputeListBegin();
 		_rd.ComputeListBindComputePipeline(simList, _pipeline);
