@@ -707,3 +707,6 @@ uvec4 is_soil_territory_nearby(uvec4[3][3][3] neighbors, uint territory_index) {
     return best;
 }
 
+uint get_last_steam_count(uint time) {
+    return steam_count[(time + 1u) & 1u];
+}

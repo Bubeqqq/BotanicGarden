@@ -22,6 +22,10 @@ layout(set = 0, binding = 4, std430) restrict coherent buffer SimulationTimerBuf
     uint simulation_timer;
 };
 
+layout(set = 0, binding = 5, std430) restrict coherent buffer SteamCounterBuffer {
+    uint steam_count[2]; // use (time & 1) for this tick
+};
+
 layout(push_constant, std430) uniform Params {
 	uint frame_seed;
 } params;
@@ -108,6 +112,9 @@ void main() {
             new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
         }
     }
+
+    // if steam -> increase steam counter
+    if (new_value.r == 4u) atomicAdd(steam_count[simulation_timer & 1u], 1u);
 
     imageStore(output_img, position, new_value);
 }

@@ -1,4 +1,18 @@
+// g channel - !0 -> delete itself (checked at the start)
+// g channel - empty
+// g channel - empty
+
 uvec4 calculate_rain(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
+
+    // delete itself
+    if (current_value.g != 0) return uvec4(0,0,0,0);
+
+    // check if the block below accepts water
+    // currently set to any grass block
+    if (neighbors[1][0][1].r >= 10241 && neighbors[1][0][1].r <= 10248) {
+        current_value.g = 1;
+    }
+
     return current_value;
 }

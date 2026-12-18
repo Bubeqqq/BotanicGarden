@@ -5,7 +5,23 @@
 uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
 
-    // if (current_value.a == 1 && current_value.g == pos.y) current_value.a = 4;
+    bool reached_ceiling = current_value.a == 1 && current_value.g == pos.y;
+
+    float r = rand_fast(pos, seed^time);
+    bool is_candidate = reached_ceiling && neighbors[1][0][1].r == 0 && get_last_steam_count(time) > 0;
+    bool is_raining = true;
+
+    int new_state = 0;
+    if (is_raining && reached_ceiling && r < 0.002 && neighbors[1][0][1].r == 0) {
+        new_state = 1; // rain
+    }
+    if (is_raining && reached_ceiling && r < 0.004) {
+        new_state = 2; // disappear
+    }
+
+    if (new_state == 1) return uvec4(3, 0, 0, 0);
+    if (new_state == 2) return uvec4(0, 0, 0, 0);
+    // if (reached_ceiling) current_value.a = 4;
     // if (current_value.g == pos.y) current_value.a = 0;
     
     // Update parameters
