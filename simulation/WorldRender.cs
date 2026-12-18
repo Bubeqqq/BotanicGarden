@@ -77,6 +77,7 @@ public partial class WorldRender : Node3D
 	private Rid _voxelData;
 	private Rid _plantIndex;
 	private Rid _simulationTimer;
+	private Rid _simulationWeather;
 
 	private int _simulationTicks = 0;
 	
@@ -498,6 +499,8 @@ public partial class WorldRender : Node3D
 
 		byte[] simulationTimerByte = BitConverter.GetBytes((uint)1);
 		_simulationTimer = _rd.StorageBufferCreate((uint)simulationTimerByte.Length, simulationTimerByte);
+
+		_simulationWeather = _rd.StorageBufferCreate(16u, new byte[16]);
 	}
 	
 	private void SetComputeShader(string computePath, float timePerSimulation)
@@ -529,18 +532,37 @@ public partial class WorldRender : Node3D
 		
 		var simulationTimerUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 4 };
 		simulationTimerUniform.AddId(_simulationTimer);
+
+		var simulationWeatherUniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 5 };
+		simulationWeatherUniform.AddId(_simulationWeather);
+		
+
 		
 		var uniformInA = new RDUniform { UniformType = RenderingDevice.UniformType.Image, Binding = 0 };
 		uniformInA.AddId(_texA);
 		var uniformOutB = new RDUniform { UniformType = RenderingDevice.UniformType.Image, Binding = 1 };
 		uniformOutB.AddId(_texB);
-		var uniformIn = _rd.UniformSetCreate(new Godot.Collections.Array<RDUniform> { uniformInA, uniformOutB, voxelDataUniform, plantIndexUniform, simulationTimerUniform}, shader, 0);
+		var uniformIn = _rd.UniformSetCreate(new Godot.Collections.Array<RDUniform> {
+			uniformInA,
+			uniformOutB,
+			voxelDataUniform,
+			plantIndexUniform,
+			simulationTimerUniform,
+			simulationWeatherUniform
+		}, shader, 0);
 
 		var uniformInB = new RDUniform { UniformType = RenderingDevice.UniformType.Image, Binding = 0 };
 		uniformInB.AddId(_texB);
 		var uniformOutA = new RDUniform { UniformType = RenderingDevice.UniformType.Image, Binding = 1 };
 		uniformOutA.AddId(_texA);
-		var uniformOut = _rd.UniformSetCreate(new Godot.Collections.Array<RDUniform> { uniformInB, uniformOutA, voxelDataUniform, plantIndexUniform, simulationTimerUniform}, shader, 0);
+		var uniformOut = _rd.UniformSetCreate(new Godot.Collections.Array<RDUniform> {
+			uniformInB,
+			uniformOutA,
+			voxelDataUniform,
+			plantIndexUniform,
+			simulationTimerUniform,
+			simulationWeatherUniform
+		}, shader, 0);
 		
 		_pipeline = pipeline; 
 		_shader = shader;
@@ -736,6 +758,8 @@ public partial class WorldRender : Node3D
 		
 		byte[] simulationTicksBytes = BitConverter.GetBytes(_simulationTicks);
 		_rd.BufferUpdate(_simulationTimer, 0u, (uint)simulationTicksBytes.Length, simulationTicksBytes);
+
+		_rd.BufferClear(_simulationWeather, (uint)(_simulationTicks & 1) * 4, 4);
 		
 		var simList = _rd.ComputeListBegin();
 		_rd.ComputeListBindComputePipeline(simList, _pipeline);
@@ -808,6 +832,9 @@ public partial class WorldRender : Node3D
 		FreeIfValid(ref _voxelData);
 		FreeIfValid(ref _plantIndex);
 		FreeIfValid(ref _analysisVoxelCount);
+
+		FreeIfValid(ref _simulationTimer);
+		FreeIfValid(ref _simulationWeather);
 	}
 
 	private void FreeIfValid(ref Rid rid)

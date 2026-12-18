@@ -707,6 +707,25 @@ uvec4 is_soil_territory_nearby(uvec4[3][3][3] neighbors, uint territory_index) {
     return best;
 }
 
-uint get_last_steam_count(uint time) {
-    return steam_count[(time + 1u) & 1u];
+uint prev_tick(uint time) {
+    return (time+1) & 1u;
+}
+
+uint curr_tick(uint time) {
+    return time & 1u;
+}
+
+const float RAIN_MIN_STEAM_PER_REGION = float(128u * 128u);
+const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 4u);
+
+bool was_raining(uint time) {
+    return bool(raining[prev_tick(time)]);
+}
+
+bool is_raining(uint time, uvec3 grid_size) {
+    float regions = (float(grid_size.x) * float(grid_size.z) / float(128 * 128));
+    float steam_count_per_region = steam_count[prev_tick(time)] / regions;
+
+    return was_raining(time) ? steam_count_per_region > RAIN_MIN_STEAM_PER_REGION
+      : steam_count_per_region >= RAIN_MAX_STEAM_PER_REGION;
 }

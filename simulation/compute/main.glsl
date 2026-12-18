@@ -22,8 +22,10 @@ layout(set = 0, binding = 4, std430) restrict coherent buffer SimulationTimerBuf
     uint simulation_timer;
 };
 
-layout(set = 0, binding = 5, std430) restrict coherent buffer SteamCounterBuffer {
-    uint steam_count[2]; // use (time & 1) for this tick
+layout(set = 0, binding = 5, std430) restrict coherent buffer WeatherBuffer {
+    // use (time & 1) for this tick
+    uint steam_count[2];
+    uint raining[2];
 };
 
 layout(push_constant, std430) uniform Params {
@@ -60,6 +62,11 @@ uvec4 get_voxel(ivec3 pos, ivec3 grid_size) {
 void main() {
 	ivec3 position = ivec3(gl_GlobalInvocationID.xyz);
 	ivec3 grid_size = imageSize(input_img);
+
+    // update raining state; only once
+    if (position == ivec3(0,0,0)) {
+        raining[curr_tick(simulation_timer)] = uint(is_raining(simulation_timer, grid_size));
+    }
     
     if (position.x >= grid_size.x || position.y >= grid_size.y || position.z >= grid_size.z) { //if voxel is out of bounds
         return;
