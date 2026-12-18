@@ -290,7 +290,7 @@ public partial class CameraMovement : CharacterBody3D
 			GetViewport().SetInputAsHandled();
 		}
 	}
-	private void SetOptionsOpen(bool open)
+	public void SetOptionsOpen(bool open)
 	{
 		ControlsPanel.Visible = open;
 		IsUiOpen = open;

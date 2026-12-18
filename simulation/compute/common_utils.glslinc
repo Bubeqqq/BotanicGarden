@@ -23,11 +23,43 @@ uvec4 check_voxels_on_Y_axis(int y, uint index, uvec4[3][3][3] neighbors){
     return uvec4(0u);
 }
 
+uvec4 check_voxels_around(uint index, uvec4[3][3][3] neighbors){
+    for(int x = 0; x < 3; x++){
+        for(int y = 0; y < 3; y++){
+            for (int z = 0; z < 3; z++){
+                if(x == 1 && y == 1 && z == 1)
+                    continue;
+                
+                if (neighbors[x][y][z].r == index){
+                    return neighbors[x][y][z];
+                }
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
 uvec4 check_voxels_on_Y_axis_by_type(int y, uint type, uvec4[3][3][3] neighbors){
     for(int x = 0; x < 3; x++){
         for(int z = 0; z < 3; z++){
             if(((neighbors[x][y][z].r >> 11u) & 0x1Fu) == type){
                 return neighbors[x][y][z];
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+uvec4 check_voxels_axis_by_type(uint type, uvec4[3][3][3] neighbors){
+    for(int x = 0; x < 3; x++){
+        for(int y = 0; y < 3; y++){
+            for (int z = 0; z < 3; z++){
+                if(x == 1 && y == 1 && z == 1)
+                    continue;
+                
+                if (((neighbors[x][y][z].r >> 11u) & 0x1Fu) == type){
+                    return neighbors[x][y][z];
+                }
             }
         }
     }
@@ -64,6 +96,11 @@ uint pcg_hash(uint seed) {
     uint state = seed * 747796405u + 2891336453u;
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
     return (word >> 22u) ^ word;
+}
+
+uint hash_pos(uvec3 pos, uint frame_seed) {
+    uint seed = pos.x * 1664525u + pos.y * 1013904223u + pos.z * 374761393u + frame_seed * 2246822519u;
+    return pcg_hash(seed);
 }
 
 float rand_fast(uvec3 pos, uint frame_seed) {
@@ -705,6 +742,33 @@ uvec4 is_soil_territory_nearby(uvec4[3][3][3] neighbors, uint territory_index) {
     }
 
     return best;
+}
+
+// GRASS 
+
+
+// Description - Finds grass block on y-level with water level greater than min_water_level
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - middle value in coordinates in neighboars
+// min_water_level - value smaller than searched canal a
+//
+// Returns - founded grass block or 0 if not found
+uvec4 find_grass_on_y_axis_with_minimal_water(int y, uint min_water_level, uvec4[3][3][3] neighbors){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(x == 1 && y == 1 && z == 1)
+                continue;
+            
+            uvec4 v = neighbors[x][y][z];
+            
+            if(((v.r >> 11u) & 0x1Fu) == 5 && v.a > min_water_level){
+                return v;
+            }
+        }
+    }
+    return uvec4(0u);
 }
 
 uint prev_tick(uint time) {

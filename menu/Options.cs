@@ -7,9 +7,11 @@ public partial class Options : Button
 {
 	[Export] private ControlsPanel _controlsPanel;
 	[Export] private VBoxContainer _mainButtons;
+	private Label _titleLabel;
 
 	public override void _Ready()
 	{
+		_titleLabel ??= GetNode<Label>("../../Title");
 		_mainButtons ??= GetNode<VBoxContainer>("..");
 
 		if (_controlsPanel != null)
@@ -21,6 +23,7 @@ public partial class Options : Button
 
 	public void _on_options_pressed()
 	{
+		_titleLabel.Visible = false;
 		if (_controlsPanel == null) return;
 
 		_controlsPanel.Visible = true;
@@ -29,6 +32,7 @@ public partial class Options : Button
 
 	private void OnOptionsClosed()
 	{
+		_titleLabel.Visible = true;
 		_controlsPanel.Visible = false;
 		_mainButtons.Visible = true;
 	}

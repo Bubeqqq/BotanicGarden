@@ -23,6 +23,8 @@
 // Cells that gravity treats as empty: air (index 0) and grass (type 5).
 // Every cell this returns true for must run check_gravity_blocks (calculate_air in the
 // main.glsl dispatch), otherwise the source clears itself and nobody pulls the block.
+
+// Canal a is for dying after spawning in
 bool is_airlike(uvec4 voxel) {
     uint type = (voxel.r >> 11u) & 0x1Fu;
     return voxel.r == 0u   // air
@@ -141,6 +143,13 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
 uvec4 update_block(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 block = neighbors[1][1][1];
 
+    // Dying
+    
+    uint s2 = get_flower_data(block.r).s2;
+    if(s2 != 0u && s2 < uint(abs(time - block.a))){
+        return uvec4(0u);
+    }
+    
     // Falling blocks
     if ((block.r >> 11u) == 4u) {
         return calculate_falling_blocks(neighbors, pos, seed, time);

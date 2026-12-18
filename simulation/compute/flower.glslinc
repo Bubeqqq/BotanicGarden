@@ -21,67 +21,83 @@ a - water level value
 
 */
 
-const uint water_diff_vertical = 1u;
-const uint water_diff_horizontal = transfer_rate * 2u;
-const uint soil_min_diff = transfer_rate * 4u;
+const uint WATER_DIFF_VERTICAL = 1u;
+const uint WATER_DIFF_HORIZONTAL = TRANSFER_RATE * 2u;
+const uint SOIL_MIN_DIFF = TRANSFER_RATE * 4u;
+
+const uint WITHERED_FLOWER_INDEX_1 = 8194u;
+const uint WITHERED_FLOWER_INDEX_2 = 8195u;
+const uint WITHERED_FLOWER_INDEX_3 = 8196u;
+const uint WITHERED_FLOWER_INDEX_4 = 8197u;
+
+uint get_random_withered_flower(uvec3 pos, uint seed) {
+    const uint flowers[4] = uint[4](
+            WITHERED_FLOWER_INDEX_1,
+            WITHERED_FLOWER_INDEX_2,
+            WITHERED_FLOWER_INDEX_3,
+            WITHERED_FLOWER_INDEX_4
+    );
+    
+    return flowers[hash_pos(pos, seed) & 3u];
+}
 
 uint take_water(uvec4[3][3][3] neighbors, uint s0_1, uint s0_2, uint s0_3, bool y0, bool y1, bool y2) {
-    uint min_donor = transfer_rate * 9u * (uint(y0) + uint(y1) + uint(y2));
-    if (y0 && search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, s0_2, s0_3, min_donor, water_diff_vertical).r != 0u) return transfer_rate;
-    if (y1 && search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, s0_2, s0_3, min_donor, water_diff_horizontal).r != 0u) return transfer_rate;
-    if (y2 && search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, s0_2, s0_3, min_donor, water_diff_vertical).r != 0u) return transfer_rate;
+    uint min_donor = TRANSFER_RATE * 9u * (uint(y0) + uint(y1) + uint(y2));
+    if (y0 && search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, s0_2, s0_3, min_donor, WATER_DIFF_VERTICAL).r != 0u) return TRANSFER_RATE;
+    if (y1 && search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, s0_2, s0_3, min_donor, WATER_DIFF_HORIZONTAL).r != 0u) return TRANSFER_RATE;
+    if (y2 && search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, s0_2, s0_3, min_donor, WATER_DIFF_VERTICAL).r != 0u) return TRANSFER_RATE;
     return 0u;
 }
 
 uint take_water(uvec4[3][3][3] neighbors, uint s0_1, uint s0_2, bool y0, bool y1, bool y2) {
-    uint min_donor = transfer_rate * 9u * (uint(y0) + uint(y1) + uint(y2));
-    if (y0 && search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, s0_2, min_donor, water_diff_vertical).r != 0u) return transfer_rate;
-    if (y1 && search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, s0_2, min_donor, water_diff_horizontal).r != 0u) return transfer_rate;
-    if (y2 && search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, s0_2, min_donor, water_diff_vertical).r != 0u) return transfer_rate;
+    uint min_donor = TRANSFER_RATE * 9u * (uint(y0) + uint(y1) + uint(y2));
+    if (y0 && search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, s0_2, min_donor, WATER_DIFF_VERTICAL).r != 0u) return TRANSFER_RATE;
+    if (y1 && search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, s0_2, min_donor, WATER_DIFF_HORIZONTAL).r != 0u) return TRANSFER_RATE;
+    if (y2 && search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, s0_2, min_donor, WATER_DIFF_VERTICAL).r != 0u) return TRANSFER_RATE;
     return 0u;
 }
 
 uint take_water(uvec4[3][3][3] neighbors, uint s0_1, bool y0, bool y1, bool y2) {
-    uint min_donor = transfer_rate * 9u * (uint(y0) + uint(y1) + uint(y2));
-    if (y0 && search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, min_donor, water_diff_vertical).r != 0u) return transfer_rate;
-    if (y1 && search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, min_donor, water_diff_horizontal).r != 0u) return transfer_rate;
-    if (y2 && search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, min_donor, water_diff_vertical).r != 0u) return transfer_rate;
+    uint min_donor = TRANSFER_RATE * 9u * (uint(y0) + uint(y1) + uint(y2));
+    if (y0 && search_for_flower_on_Y_axis_with_water_level(neighbors, 0, s0_1, min_donor, WATER_DIFF_VERTICAL).r != 0u) return TRANSFER_RATE;
+    if (y1 && search_for_flower_on_Y_axis_with_water_level(neighbors, 1, s0_1, min_donor, WATER_DIFF_HORIZONTAL).r != 0u) return TRANSFER_RATE;
+    if (y2 && search_for_flower_on_Y_axis_with_water_level(neighbors, 2, s0_1, min_donor, WATER_DIFF_VERTICAL).r != 0u) return TRANSFER_RATE;
     return 0u;
 }
 
 uint give_back_water(uvec4[3][3][3] neighbors, uint s0_1, uint s0_2, uint s0_3, bool y0, bool y1, bool y2) {
-    uint min_donor = transfer_rate * 9u * (uint(y0) + uint(y1) + uint(y2));
+    uint min_donor = TRANSFER_RATE * 9u * (uint(y0) + uint(y1) + uint(y2));
     if (neighbors[1][1][1].a < min_donor) return 0u;
 
-    uint max_water = max_water_level - transfer_rate;
+    uint max_water = MAX_WATER_LEVEL - TRANSFER_RATE;
     uint sum = 0u;
-    if (y0) sum += count_flower_on_Y_axis_without_water(neighbors, 0, s0_1, s0_2, s0_3, max_water, water_diff_vertical) * transfer_rate;
-    if (y1) sum += count_flower_on_Y_axis_without_water(neighbors, 1, s0_1, s0_2, s0_3, max_water, water_diff_horizontal) * transfer_rate;
-    if (y2) sum += count_flower_on_Y_axis_without_water(neighbors, 2, s0_1, s0_2, s0_3, max_water, water_diff_vertical) * transfer_rate;
+    if (y0) sum += count_flower_on_Y_axis_without_water(neighbors, 0, s0_1, s0_2, s0_3, max_water, WATER_DIFF_VERTICAL) * TRANSFER_RATE;
+    if (y1) sum += count_flower_on_Y_axis_without_water(neighbors, 1, s0_1, s0_2, s0_3, max_water, WATER_DIFF_HORIZONTAL) * TRANSFER_RATE;
+    if (y2) sum += count_flower_on_Y_axis_without_water(neighbors, 2, s0_1, s0_2, s0_3, max_water, WATER_DIFF_VERTICAL) * TRANSFER_RATE;
     return sum;
 }
 
 uint give_back_water(uvec4[3][3][3] neighbors, uint s0_1, uint s0_2, bool y0, bool y1, bool y2) {
-    uint min_donor = transfer_rate * 9u * (uint(y0) + uint(y1) + uint(y2));
+    uint min_donor = TRANSFER_RATE * 9u * (uint(y0) + uint(y1) + uint(y2));
     if (neighbors[1][1][1].a < min_donor) return 0u;
 
-    uint max_water = max_water_level - transfer_rate;
+    uint max_water = MAX_WATER_LEVEL - TRANSFER_RATE;
     uint sum = 0u;
-    if (y0) sum += count_flower_on_Y_axis_without_water(neighbors, 0, s0_1, s0_2, max_water, water_diff_vertical) * transfer_rate;
-    if (y1) sum += count_flower_on_Y_axis_without_water(neighbors, 1, s0_1, s0_2, max_water, water_diff_horizontal) * transfer_rate;
-    if (y2) sum += count_flower_on_Y_axis_without_water(neighbors, 2, s0_1, s0_2, max_water, water_diff_vertical) * transfer_rate;
+    if (y0) sum += count_flower_on_Y_axis_without_water(neighbors, 0, s0_1, s0_2, max_water, WATER_DIFF_VERTICAL) * TRANSFER_RATE;
+    if (y1) sum += count_flower_on_Y_axis_without_water(neighbors, 1, s0_1, s0_2, max_water, WATER_DIFF_HORIZONTAL) * TRANSFER_RATE;
+    if (y2) sum += count_flower_on_Y_axis_without_water(neighbors, 2, s0_1, s0_2, max_water, WATER_DIFF_VERTICAL) * TRANSFER_RATE;
     return sum;
 }
 
 uint give_back_water(uvec4[3][3][3] neighbors, uint s0_1, bool y0, bool y1, bool y2) {
-    uint min_donor = transfer_rate * 9u * (uint(y0) + uint(y1) + uint(y2));
+    uint min_donor = TRANSFER_RATE * 9u * (uint(y0) + uint(y1) + uint(y2));
     if (neighbors[1][1][1].a < min_donor) return 0u;
 
-    uint max_water = max_water_level - transfer_rate;
+    uint max_water = MAX_WATER_LEVEL - TRANSFER_RATE;
     uint sum = 0u;
-    if (y0) sum += count_flower_on_Y_axis_without_water(neighbors, 0, s0_1, max_water, water_diff_vertical) * transfer_rate;
-    if (y1) sum += count_flower_on_Y_axis_without_water(neighbors, 1, s0_1, max_water, water_diff_horizontal) * transfer_rate;
-    if (y2) sum += count_flower_on_Y_axis_without_water(neighbors, 2, s0_1, max_water, water_diff_vertical) * transfer_rate;
+    if (y0) sum += count_flower_on_Y_axis_without_water(neighbors, 0, s0_1, max_water, WATER_DIFF_VERTICAL) * TRANSFER_RATE;
+    if (y1) sum += count_flower_on_Y_axis_without_water(neighbors, 1, s0_1, max_water, WATER_DIFF_HORIZONTAL) * TRANSFER_RATE;
+    if (y2) sum += count_flower_on_Y_axis_without_water(neighbors, 2, s0_1, max_water, WATER_DIFF_VERTICAL) * TRANSFER_RATE;
     return sum;
 }
 
@@ -106,8 +122,24 @@ uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time
 
         // Water
         
-        if(new_value.a <= max_water_level - transfer_rate){
+        if(new_value.a <= MAX_WATER_LEVEL - TRANSFER_RATE){
             new_value.a += take_water(neighbors, 0u, 6u, 2u, true, true, false);
+        }
+
+        // Dying
+        
+        if(new_value.a < 2){
+            uvec4 plant_above = check_voxels_on_Y_axis_by_type_with_g(2, new_value.g, 2u, neighbors);
+            if(plant_above.r == 0u){
+                float r = rand_fast(pos, seed);
+
+                if(r < 0.01){ // Die
+                    new_value.r = get_random_withered_flower(pos, seed);
+                    new_value.g = 0u;
+                    new_value.b = 0u;
+                    new_value.a = time;
+                }
+            }
         }
     } else if (d.s0 == 5u) { // growable roots
         float stop_speed = float(d.s4 > 0u ? d.s4 : 60u) * 0.0001;
@@ -122,8 +154,24 @@ uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time
                 new_value.r = d.s2;
             }
         }
+
+        //Dying
+        
+        uvec4 plant_above = check_voxels_on_Y_axis_by_type_with_g(2, new_value.g, 2u, neighbors);
+        if(plant_above.r == 0){
+            float r = rand_fast(pos, seed);
+
+            if(r < 0.01){ // Die
+                uint soil_r = check_voxels_axis_by_type(3u, neighbors).r;
+
+                new_value.r = soil_r == 0u ? 6144u : soil_r;
+                new_value.g = 0u;
+                new_value.b = 0u;
+                new_value.a = 0u;
+            }
+        }
     } else if (d.s0 == 0u) { // seed
-        if(new_value.g <= 1){
+        if(new_value.g <= 1u){
             new_value.g = get_next_plant_index();
         }else{
             if (is_flower_sub(neighbors[1][2][1], 1u) || is_flower_sub(neighbors[1][2][1], 2u)) {
@@ -134,30 +182,46 @@ uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time
         }
 
         // Water
-        if(new_value.a <= max_water_level - transfer_rate){
+        if(new_value.a <= MAX_WATER_LEVEL - TRANSFER_RATE){
             new_value.a += take_water(neighbors, 6u, true, false, false);
         }
 
         new_value.a -= give_back_water(neighbors, 2u, false, false, true);
-        }else if(d.s0 == 6u){ // Roots (Water)
-            if (new_value.a <= max_water_level - transfer_rate) {
-                uint gained = take_water(neighbors, 6u, true, true, false);
-                if (gained > 0u) {
-                    new_value.a += gained;
-                } else {
-                    uvec4 soil = search_for_soil_with_water(neighbors, transfer_rate * 26u);
-                    if (soil.r != 0u) {
-                        new_value.a += transfer_rate;
-                    }
+    }else if(d.s0 == 6u){ // Roots (Water)
+        if (new_value.a <= MAX_WATER_LEVEL - TRANSFER_RATE) {
+            uint gained = take_water(neighbors, 6u, true, true, false);
+            if (gained > 0u) {
+                new_value.a += gained;
+            } else {
+                uvec4 soil = search_for_soil_with_water(neighbors, TRANSFER_RATE * 26u);
+                if (soil.r != 0u) {
+                    new_value.a += TRANSFER_RATE;
                 }
             }
-            
-            new_value.a -= give_back_water(neighbors, 0u, false, false, true);
-            new_value.a -= give_back_water(neighbors, 6u, false, true, true);
-            new_value.a -= give_back_water(neighbors, 1u, 2u, false, true, true);
+        }
+        
+        new_value.a -= give_back_water(neighbors, 0u, false, false, true);
+        new_value.a -= give_back_water(neighbors, 6u, false, true, true);
+        new_value.a -= give_back_water(neighbors, 1u, 2u, false, true, true);
+
+        //Dying
+        
+        uvec4 plant_above = check_voxels_on_Y_axis_by_type_with_g(2, new_value.g, 2u, neighbors);
+        if(plant_above.r == 0u){
+            float r = rand_fast(pos, seed);
+
+            if(r < 0.01){ // Die
+                uint soil_r = check_voxels_axis_by_type(3, neighbors).r;
+                
+                new_value.r = soil_r == 0u ? 6144 : soil_r;
+                new_value.g = 0u;
+                new_value.b = 0u;
+                new_value.a = 0u;
+            }
+        }
     }else if(d.s0 == 2u){ // Stalk
         // Water
-        if(new_value.a <= max_water_level - transfer_rate){
+        if(new_value.a <= MAX_WATER_LEVEL - TRANSFER_RATE){
             new_value.a += take_water(neighbors, 6u, 2u, true, true, false);
         }
 
@@ -166,22 +230,22 @@ uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time
         
         // Die
         
-        if(new_value.a < 2){
+        if(new_value.a < 2u){
             uvec4 plant_above = check_voxels_on_Y_axis_by_type_with_g(2, new_value.g, 2u, neighbors);
-            if(plant_above.r == 0){
+            if(plant_above.r == 0u){
                 float r = rand_fast(pos, seed);
 
                 if(r < 0.01){ // Die
-                    new_value.r = 0;
-                    new_value.g = 0;
-                    new_value.b = 0;
-                    new_value.a = 0;
+                    new_value.r = get_random_withered_flower(pos, seed);
+                    new_value.g = 0u;
+                    new_value.b = 0u;
+                    new_value.a = time;
                 }
             }
         }
     }else if(d.s0 == 3u || d.s0 == 4u){
         // Water
-        if(new_value.a <= max_water_level - transfer_rate){
+        if(new_value.a <= MAX_WATER_LEVEL - TRANSFER_RATE){
             new_value.a += take_water(neighbors, 2u, 3u, 4u, true, true, false);
         }
 
@@ -189,19 +253,19 @@ uvec4 calculate_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time
         
         // Dying
         
-        if(new_value.a < 2){
+        if(new_value.a < 2u){
             float r = rand_fast(pos, seed);
             
             if(r < 0.01){ // Die
-                new_value.r = 0;
-                new_value.g = 0;
-                new_value.b = 0;
-                new_value.a = 0;
+                new_value.r = get_random_withered_flower(pos, seed);
+                new_value.g = 0u;
+                new_value.b = 0u;
+                new_value.a = time;
             }
         }
     }
 
-    if(new_value.a > 1 && modPow2(time, 3) == 0){ // Natural drying
+    if(new_value.a > 1 && mod(time, TICKS_BETWEEN_PLANTS_DRYING) == 0){ // Natural drying
         new_value.a--;
     }
     

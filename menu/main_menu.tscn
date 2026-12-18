@@ -442,9 +442,26 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TitleLabel" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=771247922]
+[node name="TitleMarginContainer" type="MarginContainer" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=933793294]
 layout_mode = 2
+theme_override_constants/margin_right = 12
+
+[node name="TitleHBoxContainer" type="HBoxContainer" parent="ControlsPanel/MarginContainer/VBoxContainer/TitleMarginContainer" unique_id=1410577526]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="KeyLabel" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/TitleMarginContainer/TitleHBoxContainer" unique_id=1160522743]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.8627451, 0.3529412, 1)
+theme_override_font_sizes/font_size = 26
+text = "[TAB]"
+
+[node name="TitleLabel" type="Label" parent="ControlsPanel/MarginContainer/VBoxContainer/TitleMarginContainer/TitleHBoxContainer" unique_id=788687897]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
 text = "Controls & Settings"
+horizontal_alignment = 1
 
 [node name="TabContainer" type="TabContainer" parent="ControlsPanel/MarginContainer/VBoxContainer" unique_id=786886873]
 unique_name_in_owner = true

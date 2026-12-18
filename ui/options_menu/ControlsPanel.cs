@@ -27,13 +27,14 @@ public partial class ControlsPanel : PanelContainer
 		],
 		["Block Editing"] =
 		[
+			("LMB", "Destroy"),
+			("RMB", "Place"),
+			("Alt", "Block selection"),
 			("X", "Radius up"),
 			("Z", "Radius down"),
 			("V", "Density up"),
 			("C", "Density down"),
-			("LMB", "Destroy"),
-			("RMB", "Place"),
-			("Alt", "Block selection")
+			
 		],
 		["Simulation"] =
 		[
