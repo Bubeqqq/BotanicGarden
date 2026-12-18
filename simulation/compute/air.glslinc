@@ -162,20 +162,42 @@ uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     return new_value;
 }
 
+// Runs the per-block rule (update_block) for whatever ends up in this cell.
+// src = the block's old position in the neighbourhood. Its old cell cleared itself this step
+// (calculate_gravity_blocks returns air), so the rule sees air there instead of a second copy of
+// the block. Pass ivec3(1) when nothing moved in: the centre is then just this cell's own value.
+// rising = the block below rises into this cell. It clears itself whether it wins the cell or
+// loses it to 1. or 2. (then it vanishes), so the cell below is air in both cases.
+uvec4 update_pulled_block(uvec4[3][3][3] neighbors, uvec4 result, ivec3 src, bool rising, uvec3 pos, uint seed, uint time) {
+    if (rising) neighbors[1][0][1] = uvec4(0u); // rising block: moved here or vanished
+    neighbors[src.x][src.y][src.z] = uvec4(0u); // old position of the block
+    neighbors[1][1][1] = result;
+    return update_block(neighbors, pos, seed, time);
+}
+
 // Destination side of gravity: this air-like cell (is_airlike: air or grass) decides which gravity
 // block (if any) moves into it and replaces it.
 // The source side is calculate_gravity_blocks (common_utils.glslinc); both must check the same things.
 uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 result = neighbors[1][1][1]; // air
+    ivec3 result_src = ivec3(1); // where result comes from: itself until something moves in
+
+    // a block rising straight up from below (3.); it can still lose to 1. or 2.
+    uvec4 below = neighbors[1][0][1];
+    bool rising = has_gravity(check_gravity_effect(below), GRAVITY_UP);
 
     // 1. a block falling straight down wins
     uvec4 above = neighbors[1][2][1];
-    if (has_gravity(check_gravity_effect(above), GRAVITY_DOWN)) return above;
+    if (has_gravity(check_gravity_effect(above), GRAVITY_DOWN)) {
+        result_src = ivec3(1, 2, 1);
+        return update_pulled_block(neighbors, above, result_src, rising, pos, seed, time);
+    }
 
-    // 3. a block rising straight up (may still lose to 2. below)
-    uvec4 below = neighbors[1][0][1];
-    bool rising = has_gravity(check_gravity_effect(below), GRAVITY_UP);
-    if (rising) result = below;
+    // 3. the rising block takes the cell (unless 2. below wins)
+    if (rising) {
+        result = below;
+        result_src = ivec3(1, 0, 1);
+    }
 
     uint perm_and_gravity_mode = get_perm_and_gravity_mode(seed);
     uint gravity_mode = perm_and_gravity_mode & GRAVITY_MASK;
@@ -183,16 +205,13 @@ uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint 
 
     ivec3 dir = get_aux_dir(perm, gravity_mode);
     if (dir.y > 0) {
-        neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed, time); // going up, but not straight up: prohibited
+        return update_pulled_block(neighbors, result, result_src, rising, pos, seed, time); // going up, but not straight up: prohibited
     }
     if (dir == ivec3(0)) {
-        neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed, time);
+        return update_pulled_block(neighbors, result, result_src, rising, pos, seed, time);
     }
     if (dir.y == 0 && rising) {
-        neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed, time); // 4. horizontal gives way to the rising block
+        return update_pulled_block(neighbors, result, result_src, rising, pos, seed, time); // 4. horizontal gives way to the rising block
     }
 
     ivec3 src_coords = ivec3(1) - dir;
@@ -200,22 +219,19 @@ uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint 
 
     uint effect = check_gravity_effect(src_block);
     if (!has_gravity(effect, gravity_mode)) {
-        neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed, time);
+        return update_pulled_block(neighbors, result, result_src, rising, pos, seed, time);
     }
 
     // the source takes its straight move instead
     if (has_gravity(effect, GRAVITY_DOWN) && is_airlike(neighbors[src_coords.x][src_coords.y - 1][src_coords.z])) {
-        neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed, time);
+        return update_pulled_block(neighbors, result, result_src, rising, pos, seed, time);
     }
     if (has_gravity(effect, GRAVITY_UP) && src_coords.y < 2 && is_airlike(neighbors[src_coords.x][src_coords.y + 1][src_coords.z])) {
-        neighbors[1][1][1] = result;
-        return update_block(neighbors, pos, seed, time);
+        return update_pulled_block(neighbors, result, result_src, rising, pos, seed, time);
     }
 
     // 2. down-and-sideways (wins over a rising block) or 4. horizontal
-    return src_block;
+    return update_pulled_block(neighbors, src_block, src_coords, rising, pos, seed, time);
 }
 
 uvec4 check_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
