@@ -113,45 +113,32 @@ uvec4 check_flower_roots(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint ti
     return new_value;
 }
 
-uint take_water(uvec4[3][3][3] neighbors){
-    uint a = get_soil_water(neighbors[1][1][1].a);
+uint take_water(uvec4[3][3][3] neighbors) {
+    uint water = get_soil_water(neighbors[1][1][1].a);
     
-    if(a > max_water_level - transfer_rate)
+    if (water > max_water_level - transfer_rate) 
         return 0u;
 
-    // take water from water
+    uvec4 water_block = check_voxels_on_Y_axis(2, water_idx, neighbors);
+    if (water_block.r != 0u) 
+        return max_water_level - water;
 
-    uvec4 water = check_voxels_on_Y_axis(2, water_idx, neighbors);
-    if(water.r != 0u){
-        return max_water_level - a;
-    }
-
-    water = check_voxels_on_Y_axis(1, water_idx, neighbors);
-    if(water.r != 0u){
-        return max_water_level - a;
-    }
+    uint required = max(transfer_rate * 26u, water + soil_min_diff);
     
-    // take water from soil
-    
-    uvec4 soil = search_for_soil_with_water(neighbors, a + transfer_rate * 26);
-    if(soil.r != 0u){
+    uvec4 soil = search_for_soil_with_water(neighbors, required);
+    if (soil.r != 0u) 
         return transfer_rate;
-    }
-    
+
     return 0u;
 }
 
-uint give_back_water(uvec4[3][3][3] neighbors){
-    uint a = get_soil_water(neighbors[1][1][1].a);
-    uint min_diff = transfer_rate * 26u;
-    
-    if(a < min_diff)
+uint give_back_water(uvec4[3][3][3] neighbors) {
+    uint water = get_soil_water(neighbors[1][1][1].a);
+    if (water < transfer_rate * 26u) 
         return 0u;
 
-
-    uint max_neighbor_water = min(max_water_level - transfer_rate, a - min_diff);
-    uint count = count_soil_with_less_water(neighbors, max_neighbor_water);
-    return transfer_rate * count;
+    uint max_neighbor_water = min(max_water_level - transfer_rate, water - soil_min_diff);
+    return transfer_rate * count_soil_with_less_water(neighbors, max_neighbor_water);
 }
 
 uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
@@ -160,7 +147,7 @@ uvec4 calculate_soil(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) 
     water += take_water(neighbors);
     water -= give_back_water(neighbors);
     
-    if(water > 1) // Natural dry
+    if(water > 1 && modPow2(time, 2) == 0) // Natural dry
         water--;
     
     if (check_voxels_on_Y_axis_by_type(2, 5, neighbors).r != 0) {

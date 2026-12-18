@@ -8,6 +8,10 @@ uint get_type(uvec4 voxel){
     return (voxel.r >> 11u) & 0x1Fu;
 }
 
+uint modPow2(uint x, uint n) {
+    return x & ((1u << n) - 1u);
+}
+
 uvec4 check_voxels_on_Y_axis(int y, uint index, uvec4[3][3][3] neighbors){
     for(int x = 0; x < 3; x++){
         for(int z = 0; z < 3; z++){
@@ -23,6 +27,17 @@ uvec4 check_voxels_on_Y_axis_by_type(int y, uint type, uvec4[3][3][3] neighbors)
     for(int x = 0; x < 3; x++){
         for(int z = 0; z < 3; z++){
             if(((neighbors[x][y][z].r >> 11u) & 0x1Fu) == type){
+                return neighbors[x][y][z];
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
+uvec4 check_voxels_on_Y_axis_by_type_with_g(int y, uint g, uint type, uvec4[3][3][3] neighbors){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(((neighbors[x][y][z].r >> 11u) & 0x1Fu) == type && neighbors[x][y][z].g == g){
                 return neighbors[x][y][z];
             }
         }
@@ -294,8 +309,8 @@ uvec4 search_for_flower_on_Y_axis(uvec4[3][3][3] neighbors, int y, uint s0, uint
 // water_level - minimum required value in channel A
 //
 // Returns - matching voxel RGBA, or uvec4(0u) if none found.
-uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint water_level){
-    uint required = max(water_level, neighbors[1][1][1].a + water_level);
+uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint min_donor_water, uint min_diff){
+    uint required = max(min_donor_water, neighbors[1][1][1].a + min_diff);
     for (int x = 0; x < 3; x++) {
         for (int z = 0; z < 3; z++) {
             if (y == 1 && x == 1 && z == 1) continue;
@@ -318,8 +333,8 @@ uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int
 // water_level - minimum required value in channel A
 //
 // Returns - matching voxel RGBA, or uvec4(0u) if none found.
-uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2, uint water_level){
-    uint required = max(water_level, neighbors[1][1][1].a + water_level);
+uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2, uint min_donor_water, uint min_diff){
+    uint required = max(min_donor_water, neighbors[1][1][1].a + min_diff);
     for (int x = 0; x < 3; x++) {
         for (int z = 0; z < 3; z++) {
             if (y == 1 && x == 1 && z == 1) continue;
@@ -343,8 +358,8 @@ uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int
 // water_level - minimum required value in channel A
 //
 // Returns - matching voxel RGBA, or uvec4(0u) if none found.
-uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2, uint s0_3, uint water_level){
-    uint required = max(water_level, neighbors[1][1][1].a + water_level);
+uvec4 search_for_flower_on_Y_axis_with_water_level(uvec4[3][3][3] neighbors, int y, uint s0, uint s0_2, uint s0_3, uint min_donor_water, uint min_diff){
+    uint required = max(min_donor_water, neighbors[1][1][1].a + min_diff);
     for (int x = 0; x < 3; x++) {
         for (int z = 0; z < 3; z++) {
             if (y == 1 && x == 1 && z == 1) continue;
