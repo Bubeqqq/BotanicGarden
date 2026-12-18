@@ -100,6 +100,11 @@ public partial class BlockSelectorUI : Control
 		return (uint)((index >> 11) & 0x1F);
 	}
 
+	private static bool IsAllowedVoxel(ushort index)
+	{
+		return index != 0 && index != 1;
+	}
+
 	private void BuildHierarchy()
 	{
 		_hierarchy.Clear();
@@ -112,7 +117,7 @@ public partial class BlockSelectorUI : Control
 
 			if (indices == null || indices.Count == 0) continue;
 
-			List<ushort> validIndices = indices.FindAll(idx => GetVoxelType(idx) != 0);
+			List<ushort> validIndices = indices.FindAll(IsAllowedVoxel);
 			if (validIndices.Count == 0) continue;
 
 			uint type = GetVoxelType(validIndices[0]);
@@ -130,8 +135,9 @@ public partial class BlockSelectorUI : Control
 		{
 			if (ushort.TryParse(kvp.Key, out ushort index))
 			{
+				if (!IsAllowedVoxel(index)) continue;
+
 				uint type = GetVoxelType(index);
-				if (type == 0) continue;
 
 				if (!groupedVoxels.Contains(index))
 				{
@@ -147,16 +153,14 @@ public partial class BlockSelectorUI : Control
 			}
 		}
 	}
-
 	private void PopulateTypes()
 	{
 		TypesList.Clear();
 		_displayedTypes.Clear();
 
-		for (uint t = 1; t < 32; t++)
+		for (uint t = 0; t < 32; t++)
 		{
 			string typeName = _auxData.TypeNames.TryGetValue(t.ToString(), out string name) ? name : "";
-
 
 			bool hasContent = _hierarchy.ContainsKey(t) && _hierarchy[t].Count > 0;
 			if (string.IsNullOrWhiteSpace(typeName) && !hasContent)
