@@ -46,8 +46,11 @@ const uint WATER_PER_DRYING_IN_GRASS = 10u;
 
 
 // Water index
-const uint WATER_IDX = 8193;
+const uint WATER_IDX = 3;
 
+// Rain Settings
+const float RAIN_MIN_STEAM_PER_REGION = float(128u * 128u);
+const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 2u); // raczej *3u zeby pozwolic na rozprzestrzenianie
 
 // Tools
 #include "res://simulation/compute/common_utils.glslinc"

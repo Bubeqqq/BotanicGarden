@@ -779,9 +779,6 @@ uint curr_tick(uint time) {
     return time & 1u;
 }
 
-const float RAIN_MIN_STEAM_PER_REGION = float(128u * 128u);
-const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 3u);
-
 bool was_raining(uint time) {
     return bool(raining[prev_tick(time)]);
 }
