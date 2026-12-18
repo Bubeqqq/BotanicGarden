@@ -27,8 +27,13 @@ layout(push_constant, std430) uniform Params {
 } params;
 
 // Water params
-const uint max_water_level = 5000u;
-const uint transfer_rate = 5u;
+const uint MAX_WATER_LEVEL = 5000u;
+const uint TRANSFER_RATE = 5u;
+const uint TICKS_BETWEEN_SOIL_DRYING = 3u;
+
+// Plants dying
+const uint TICKS_BETWEEN_PLANTS_DRYING = 3u;
+
 
 // Tools
 #include "res://simulation/compute/common_utils.glslinc"

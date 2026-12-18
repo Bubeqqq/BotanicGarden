@@ -33,6 +33,10 @@
 	"6144": "Dirt_1",
 	"8192": "Falling_voxel",
 	"8193": "Water (temporary)",
+	"8194": "withered_flower",
+	"8195": "withered_flower copy",
+	"8196": "withered_flower copy copy",
+	"8197": "withered_flower copy copy copy",
 	"10240": "Seed",
 	"10241": "Grass_1",
 	"10242": "Grass_2",
@@ -83,6 +87,12 @@
 	  10246,
 	  10247,
 	  10248
+	],
+	"withered_flowers": [
+	  8194,
+	  8195,
+	  8196,
+	  8197
 	]
   },
   "type_names": {

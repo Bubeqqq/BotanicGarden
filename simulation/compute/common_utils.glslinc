@@ -34,6 +34,22 @@ uvec4 check_voxels_on_Y_axis_by_type(int y, uint type, uvec4[3][3][3] neighbors)
     return uvec4(0u);
 }
 
+uvec4 check_voxels_axis_by_type(uint type, uvec4[3][3][3] neighbors){
+    for(int x = 0; x < 3; x++){
+        for(int y = 0; y < 3; y++){
+            for (int z = 0; z < 3; z++){
+                if(x == 1 && y == 1 && z == 1)
+                    continue;
+                
+                if (((neighbors[x][y][z].r >> 11u) & 0x1Fu) == type){
+                    return neighbors[x][y][z];
+                }
+            }
+        }
+    }
+    return uvec4(0u);
+}
+
 uvec4 check_voxels_on_Y_axis_by_type_with_g(int y, uint g, uint type, uvec4[3][3][3] neighbors){
     for(int x = 0; x < 3; x++){
         for(int z = 0; z < 3; z++){
@@ -64,6 +80,11 @@ uint pcg_hash(uint seed) {
     uint state = seed * 747796405u + 2891336453u;
     uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
     return (word >> 22u) ^ word;
+}
+
+uint hash_pos(uvec3 pos, uint frame_seed) {
+    uint seed = pos.x * 1664525u + pos.y * 1013904223u + pos.z * 374761393u + frame_seed * 2246822519u;
+    return pcg_hash(seed);
 }
 
 float rand_fast(uvec3 pos, uint frame_seed) {

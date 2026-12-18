@@ -141,6 +141,13 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
 uvec4 update_block(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 block = neighbors[1][1][1];
 
+    // Dying
+    
+    uint s2 = get_flower_data(block.r).s2;
+    if(s2 != 0u && s2 < uint(abs(time - block.a))){
+        return uvec4(0u);
+    }
+    
     // Falling blocks
     if ((block.r >> 11u) == 4u) {
         return calculate_falling_blocks(neighbors, pos, seed, time);
