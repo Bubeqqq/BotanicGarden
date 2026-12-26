@@ -9,6 +9,7 @@ uniform bool transparent_soils = false;
 uniform bool show_territories = false;
 uniform bool show_water_levels = false;
 uniform bool solid_steam = false;
+uniform bool solid_rain = false; // not implemented
 
 uniform sampler2D color_palette : source_color;
 uniform usampler2D highlight_data;
@@ -202,6 +203,16 @@ void fragment() {
                 //Change color to show water levels
                 if(a_factor > 1 && show_water_levels){
                     color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
+                }
+            }else if(state == 3){
+                if (solid_rain) {
+                    color.a = 1.0;
+                } else if (b_factor > 0) {
+                    color.a = 0.0;
+                } else {
+                    const int l = 5+1;
+                    const float rain_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20, 1.0);
+                    color.a = rain_alphas[clamp(a_factor, 0, l)];
                 }
             }else if(state == 4){
                 if (solid_steam) {
