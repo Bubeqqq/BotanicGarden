@@ -34,10 +34,10 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
 uvec4 create_steam(uvec3 pos, uint seed, uint time) {
     float r2 = rand_fast(pos, seed+2137);
     uint transparency_option = 0;
-    if      (r2 < .5 ) transparency_option = 0;
-    else if (r2 < .8 ) transparency_option = 1;
-    else if (r2 < .95) transparency_option = 2;
-    else if (r2 < .99) transparency_option = 3;
+    if      (r2 < .50)  transparency_option = 0;
+    else if (r2 < .70)  transparency_option = 1;
+    else if (r2 < .80)  transparency_option = 2;
+    else if (r2 < .90)  transparency_option = 3;
     else               transparency_option = 4;
     return uvec4(4, pos.y, 0, transparency_option);
 }
