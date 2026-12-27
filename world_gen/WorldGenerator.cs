@@ -5,6 +5,7 @@ using System.Linq;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Net.Http.Headers;
+using System.ComponentModel;
 
 namespace BotanicGarden.WorldGen;
 
@@ -14,6 +15,7 @@ public static class WorldGenerator
     internal const ushort VOID_IDX = 1;
     internal const ushort AIR_IDX = 0;
     internal const ushort WATER_IDX = 2;
+    internal const ushort STEAM_IDX = 4;
     internal const ushort DIRT_IDX = 6144;
     internal const ushort STONE_IDX = 2048;
     internal const ushort WOOD_IDX = 2049;
@@ -175,10 +177,20 @@ public static class WorldGenerator
             var z = i / (gridSize.X * gridSize.Y);
             var idx = i * 4;
 
-            if (y <= heightMap[x, z])       world[idx] = DIRT_IDX;
-            else if (y <= waterLevel)       world[idx] = WATER_IDX;
+            if (y <= heightMap[x, z]) world[idx] = DIRT_IDX;
+            else if (y <= waterLevel) world[idx] = WATER_IDX;
             else if (y >= ceilingMap[x, z]) world[idx] = VOID_IDX;
-            else                            world[idx] = AIR_IDX;
+            else if (y == ceilingMap[x, z] - 1 && GD.Randf() < .99) {
+                float r = GD.Randf();
+                ushort transparency_option = 0;
+                if      (r < .50)  transparency_option = 0;
+                else if (r < .70)  transparency_option = 1;
+                else if (r < .80)  transparency_option = 2;
+                else if (r < .90)  transparency_option = 3;
+                else               transparency_option = 4;
+                CopyBlock(world, i, [STEAM_IDX, 0, 0, transparency_option]);
+            }
+            else world[idx] = AIR_IDX;
         }
     }
 
