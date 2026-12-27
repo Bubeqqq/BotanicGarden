@@ -4,25 +4,24 @@ using BotanicGarden.Common;
 using System.Linq;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Net.Http.Headers;
 
 namespace BotanicGarden.WorldGen;
 
-/**
- * To add a new flower add it to the seeds_idx | works for flowers on land NOT IN WATER
- */
 public static class WorldGenerator
 {
+    internal const ushort IGNORE_IDX = ushort.MaxValue;
+    internal const ushort VOID_IDX = 1;
+    internal const ushort AIR_IDX = 0;
     internal const ushort WATER_IDX = 2;
     internal const ushort DIRT_IDX = 6144;
     internal const ushort STONE_IDX = 2048;
     internal const ushort WOOD_IDX = 2049;
-    internal const ushort AIR_IDX = 0;
-    internal const ushort VOID_IDX = 1;
     internal static readonly ushort[] LAND_SEEDS_IDX = [4096, 4101];
     internal static readonly ushort[] WATER_SEEDS_IDX = [];
-    internal const ushort IGNORE_IDX = ushort.MaxValue;
-    internal static readonly ushort[] GRASS_SEEDS = [10241, 10242, 10243, 10244];
+    internal static readonly ushort[] GRASS_SEEDS_IDX = [10241, 10242, 10243, 10244];
 
+    #region Helpers
     private static int CoordsToNo(Vector3I coords, Vector3I size)
     {
         Debug.Assert(InBounds(coords, size));
@@ -118,77 +117,57 @@ public static class WorldGenerator
         return true;
     }
 
-    public static int ScatterModel(
+    private static int ScatterModel(
         ushort[] world,
         Vector3I gridSize,
+        Vector2I posMin,
+        Vector2I posMax,
+        int[,] heightMap,
         Model model,
         int count,
         int verticalOffset,
-        int[,] heightMap,
         ushort[] allowedSpawnBlockTypes,
         ushort[] allowedReplaceBlockTypes,
         ushort[] ignoreCopyBlockTypes,
-        bool randomizeRotation = false,
-        int maxFail = 20
+        bool randomizeRotation,
+        int maxFail
     )
     {
         Random random = new();
-        int successCount = 0;
         int failCount = 0;
-        for (int i = 0; i < count; ++i)
+
+        Rect2I bounds = new(posMin, posMax);
+        for (int i = 0; i < count + Math.Min(failCount, maxFail); ++i)
         {
             int x = random.Next(gridSize.X);
             int z = random.Next(gridSize.Z);
-            int y = heightMap[x, z] + verticalOffset;
-
-            var position = new Vector3I(x, y, z);
-
-
-            if (PasteModel(world, gridSize, position, model, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation))
-            {
-                successCount++;
-            } else
+            
+            if (!bounds.HasPoint(new Vector2I(x, z)))
             {
                 failCount++;
-                if (failCount < maxFail) --i;
+                continue;
             }
+
+            int y = heightMap[x, z] + verticalOffset;
+            var position = new Vector3I(x, y, z);
+            
+            if (!PasteModel(world, gridSize, position, model, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation)) failCount++;
         }
-        return successCount;
+        return count - failCount;
     }
 
-    public static ushort[] Generate(
+    #endregion
+    #region Generation
+
+    private static void GenerateLandmassAndWater(
+        ushort[] world,
         Vector3I gridSize,
-        int minTerrainHeight,
-        int maxTerrainHeight,
+        int[,] heightMap,
+        int[,] ceilingMap,
+        int VoxelCount,
         int waterLevel
-        // float waterPercentage
     )
     {
-        int VoxelCount = gridSize.X * gridSize.Z * gridSize.Y;
-        int terrainHeight = maxTerrainHeight - minTerrainHeight;
-        int ceilingHeight = 20;
-        // int ceilingHeight = 8;
-        // int ceilingHeight = 0;
-        // int waterLevel = minTerrainHeight + (int)Math.Floor(terrainHeight * waterPercentage);
-
-        Vector3I regionSize = new(128, 1, 128);
-        double regionCount = 1.0 * (gridSize.X * gridSize.Z) / (regionSize.X * regionSize.Z);
-
-        var world = new ushort[VoxelCount * 4];
-
-        #region Generate Height Map
-
-        var map = DiamondSquare.Generate(gridSize.X, gridSize.Z, DiamondSquare.StartIterForRegionSize(gridSize.X, gridSize.Z, 128));
-        DiamondSquare.Standardize(map, gridSize.X, gridSize.Z, .175f);
-        int[,] heightMap  = map.Convert(x => (int)((x * terrainHeight) + minTerrainHeight));
-        int[,] ceilingMap = map.Convert(x => (int)((x * ceilingHeight) + (gridSize.Y - ceilingHeight)));
-
-        // GD.PrintS(ceilingMap);
-
-        #endregion
-
-        #region Generate Landmass and Water
-
         for (var i = 0; i < VoxelCount; i++)
         {
             var x = i % gridSize.X;
@@ -201,29 +180,19 @@ public static class WorldGenerator
             else if (y >= ceilingMap[x, z]) world[idx] = VOID_IDX;
             else                            world[idx] = AIR_IDX;
         }
-        #endregion
+    }
 
-        // // This is to help steam spread faster over land
-        // #region Generate Void Stairs at the Top of the World
 
-        // for (int x = 0; x < gridSize.X; ++x)
-        // {
-        //     for (int z = 0; z < gridSize.Z; ++z)
-        //     {
-        //         int y = gridSize.Y - 1;
-        //         if (heightMap[x, z] <= waterLevel)
-        //         {
-        //             int i = CoordsToNo(new Vector3I(x, y, z), gridSize);
-        //             CopyBlock(world, i, [VOID_IDX, 0, 0, 0]);
-        //         }
-        //     }
-        // }
-
-        // #endregion
-
-        // // Todo: wth do i do with this
-        #region Generate Perimeter Fence
-
+    // Todo:
+    // - fix model (round corners)
+    // - use one model with rotations
+    // -- add vertical connectors
+    private static void GeneratePerimiterFence(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap
+    )
+    {
         {
             Vector3I fencePicketSize = new(2, 20, 5);
             int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
@@ -296,127 +265,141 @@ public static class WorldGenerator
                 }
             }
         }
+    }
+    private static int[] SmartScatter(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        double regionCount,
+        Model[] models,
+        double modelCountPerRegion,
+        int verticalOffset,
+        ushort[] allowedSpawnBlockTypes,
+        ushort[] allowedReplaceBlockTypes,
+        ushort[] ignoreCopyBlockTypes,
+        int ignorePerimeterWidth = 0,
+        bool randomizeRotation = false,
+        int maxFail = 20
+    )
+    {
+        if (models.Length == 0) return [];
 
-        #endregion
+        double modelCountPerType = modelCountPerRegion * regionCount / models.Length;
+        var counts = new int[models.Length];
 
-        // Todo: implement
-        #region Generate Lampposts
-        #endregion
+        Vector2I posMin = new (ignorePerimeterWidth, ignorePerimeterWidth);
+        Vector2I posMax = new(gridSize.X - ignorePerimeterWidth - 1, gridSize.Z - ignorePerimeterWidth - 1);
 
-        // Todo: add new rock models
-        #region Scatter rocks
+        for (int i = 0; i < models.Length; i++)
+        {
+            var model = models[i];
+            counts[i] = ScatterModel(world, gridSize, posMin, posMax, heightMap, model, (int)Math.Ceiling(modelCountPerType), 1, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation, maxFail);
+        }
+        return counts;
+    }
 
-        // new Model(
-        //     new Vector3I(1, 1, 1),
-        //     new Vector3I(3, 3, 3),
-        //     [
-        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-        //         STONE_IDX,0,0,0, AIR_IDX  ,0,0,0, STONE_IDX,0,0,0,
-        //         STONE_IDX,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-
-        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-        //         STONE_IDX,0,0,0, AIR_IDX  ,0,0,0, AIR_IDX  ,0,0,0,
-
-        //         STONE_IDX,0,0,0, STONE_IDX,0,0,0, AIR_IDX  ,0,0,0,
-        //         STONE_IDX,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0,
-        //         AIR_IDX  ,0,0,0, STONE_IDX,0,0,0, STONE_IDX,0,0,0
-        //     ]
-        // )
-
+    private static int[] GenerateRocks(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        double regionCount
+    )
+    {
         Model[] rocks = Model.rocks;
+        int countPerRegion = 32;
+        int verticalOffset = 1;
+        return SmartScatter(world, gridSize, heightMap, regionCount, rocks, countPerRegion, verticalOffset, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX], [], 0, true);
+    }
 
-        const double rocksCountPerRegion = 32;
-        if (rocks.Length != 0)
-        {
-            double rocksCountPerRockType = rocksCountPerRegion * regionCount / rocks.Length;
-            foreach (var rock in rocks)
-            {
-                int count = ScatterModel(world, gridSize, rock, (int)Math.Ceiling(rocksCountPerRockType), 1, heightMap, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX], [], true);
-            }
-        }
+    private static int[] GenerateLandSeeds(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        double regionCount
+    )
+    {
+        Model[] landSeeds = [.. LAND_SEEDS_IDX.Select(
+            SEED_IDX => new Model (
+                new Vector3I(0,0,0),
+                new Vector3I(1,1,1),
+                [SEED_IDX,1,1,1]
+            )
+        )];
+        int countPerRegion = 96;
+        int verticalOffset = 0;
+        return SmartScatter(world, gridSize, heightMap, regionCount, landSeeds, countPerRegion, verticalOffset, [AIR_IDX], [AIR_IDX], [], 5, false);
+    }
 
-        // Paste Random rock cube (debugging)
-        // var random_size = new Vector3I(20, 20, 20);
-        // var random_len = random_size.X * random_size.Y * random_size.Z;
-        // var random_array = new ushort[random_len];
-        // var random = new Random();
-        // for (int i = 0; i < random_len; ++i) random_array[i] = (random.Next() % 2 == 0) ? STONE_IDX : AIR_IDX;
-        // var rock_test2 = new Model(
-        //     random_size / 2,
-        //     random_size,
-        //     random_array
-        // );
-        // GD.PrintS(rock_test2);
-        // PasteModel(world, gridSize, new Vector3I(128, 64, 128), rock_test2, [AIR_IDX, DIRT_IDX, WATER_IDX], [AIR_IDX, DIRT_IDX, WATER_IDX], []);
-
-        #endregion
-
-        #region Scatter seeds
-
-        // Create flower models
-        Model[] landFlowers = [.. LAND_SEEDS_IDX.Select(
+    private static int[] GenerateWaterSeeds(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        double regionCount
+    )
+    {
+        Model[] waterSeeds = [.. WATER_SEEDS_IDX.Select(
             SEED_IDX => new Model (
                 new Vector3I(0,1,0),
                 new Vector3I(1,2,1),
                 [IGNORE_IDX,1,1,1, SEED_IDX,1,1,1]
             )
         )];
-        Model[] waterFlowers = [.. WATER_SEEDS_IDX.Select(
+        int countPerRegion = 96;
+        int verticalOffset = 0;
+        return SmartScatter(world, gridSize, heightMap, regionCount, waterSeeds, countPerRegion, verticalOffset, [WATER_IDX], [WATER_IDX], [], 5, false);
+    }
+
+    private static int[] GenerateGrass(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        double regionCount
+    )
+    {
+        Model[] grassSeeds = [.. GRASS_SEEDS_IDX.Select(
             SEED_IDX => new Model (
                 new Vector3I(0,1,0),
                 new Vector3I(1,2,1),
                 [IGNORE_IDX,1,1,1, SEED_IDX,1,1,1]
             )
         )];
+        int countPerRegion = 16384;
+        int verticalOffset = 0;
+        return SmartScatter(world, gridSize, heightMap, regionCount, grassSeeds, countPerRegion, verticalOffset, [AIR_IDX], [AIR_IDX], [], 0, false);
+    }
 
-        // Calculate how many flowers to spawn
-        const double landFlowerCountPerRegion = 64;
-        const double waterFlowerCountPerRegion = 64;
+    #endregion
 
-        if (landFlowers.Length != 0)
-        {
-            double landFlowerCountPerFlowerType = landFlowerCountPerRegion * regionCount / landFlowers.Length;
-            foreach (var landFlower in landFlowers)
-            {
-                int count = ScatterModel(world, gridSize, landFlower, (int)Math.Ceiling(landFlowerCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, AIR_IDX], []);
-            }
-        }
-        if (waterFlowers.Length != 0)
-        {
-            double waterFlowerCountPerFlowerType = waterFlowerCountPerRegion * regionCount / waterFlowers.Length;
-            foreach (var waterFlower in waterFlowers){
-                int count = ScatterModel(world, gridSize, waterFlower, (int)Math.Ceiling(waterFlowerCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, WATER_IDX], []);
-            }
-        }
-        
-        #endregion
+    public static ushort[] Generate(
+        Vector3I gridSize,
+        int minTerrainHeight,
+        int maxTerrainHeight,
+        int waterLevel
+    )
+    {
+        int VoxelCount = gridSize.X * gridSize.Z * gridSize.Y;
+        int terrainHeight = maxTerrainHeight - minTerrainHeight;
+        int ceilingHeight = 20;
 
-        #region Scatter grass
+        Vector3I regionSize = new(128, 1, 128);
+        double regionCount = 1.0 * (gridSize.X * gridSize.Z) / (regionSize.X * regionSize.Z);
 
-        // Create flower models
-        Model[] grass = [.. GRASS_SEEDS.Select(
-            SEED_IDX => new Model (
-                new Vector3I(0,1,0),
-                new Vector3I(1,2,1),
-                [IGNORE_IDX,1,1,1, SEED_IDX,1,1,1]
-            )
-        )];
-        
-        const double grassCountPerRegion = 16384;
-        // const double grassCountPerRegion = 0;
+        var world = new ushort[VoxelCount * 4];
 
-        if (grass.Length != 0)
-        {
-            double landGrassCountPerFlowerType = grassCountPerRegion * regionCount / grass.Length;
-            foreach (var landFlower in grass)
-            {
-                int count = ScatterModel(world, gridSize, landFlower, (int)Math.Ceiling(landGrassCountPerFlowerType), 1, heightMap, [AIR_IDX], [DIRT_IDX, AIR_IDX], []);
-            }
-        }
-        
-        #endregion
-        
+        // Generate Height map and Ceiling map
+        var map = DiamondSquare.Generate(gridSize.X, gridSize.Z, DiamondSquare.StartIterForRegionSize(gridSize.X, gridSize.Z, 128));
+        DiamondSquare.Standardize(map, gridSize.X, gridSize.Z, .175f);
+        int[,] heightMap  = map.Convert(x => (int)((x * terrainHeight) + minTerrainHeight));
+        int[,] ceilingMap = map.Convert(x => (int)((x * ceilingHeight) + (gridSize.Y - ceilingHeight)));
+
+        GenerateLandmassAndWater(world, gridSize, heightMap, ceilingMap, VoxelCount, waterLevel);
+        GeneratePerimiterFence(world, gridSize, heightMap);
+        // change rock models to be more unique
+        GenerateRocks(world, gridSize, heightMap, regionCount);
+        GenerateLandSeeds(world, gridSize, heightMap, regionCount);
+        GenerateWaterSeeds(world, gridSize, heightMap, regionCount);
+        GenerateGrass(world, gridSize, heightMap, regionCount);
+
         return world;
     }
 }
