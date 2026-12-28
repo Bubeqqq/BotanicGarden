@@ -17,8 +17,16 @@ bool is_grass_on_top(uvec4[3][3][3] neighbors){
     
 }
 
+uvec4 check_flower(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time);
+
 uvec4 calculate_grass(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 current_value = neighbors[1][1][1];
+
+    // flower check
+    uvec4 flower_val = check_flower(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
+    if (flower_val.r != current_value.r) {
+        return flower_val;
+    }
 
     // WATER
     

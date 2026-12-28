@@ -271,14 +271,17 @@ uvec4 check_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
 
     int no_transparency_options = 5;
 
-    // if water or grass undereath create steam with a small chance;
-    const float water_steam_chance = 0.002;
-    const float grass_steam_chance = 0.0001;
+    const float above_water_steam_chance = 0.002;
+    const float above_grass_steam_chance = 0.0001;
 
-    if (neighbors[1][0][1].r == 2u) {
-        if (r < water_steam_chance) new_value = create_steam(pos, seed, time);
-    } else if ((neighbors[1][0][1].r >> 11u) == 5u) {
-        if (r < grass_steam_chance) new_value = create_steam(pos, seed, time);
+    bool check_above_water = neighbors[1][0][1].r == 2u;
+    bool check_above_grass = (neighbors[1][0][1].r >> 11u) == 5u && neighbors[1][2][1].r == 0u;
+
+    // water below
+    if (check_above_water) {
+        if (r < above_water_steam_chance) new_value = create_steam(pos, seed, time);
+    } else if (check_above_grass) {
+        if (r < above_grass_steam_chance) new_value = create_steam(pos, seed, time);
     }
 
     return new_value;

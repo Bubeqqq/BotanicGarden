@@ -129,12 +129,7 @@ void main() {
     }else if(type == 4){ // Falling Blocks
         new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }else if(type == 5){ // Grass
-        uvec4 air_val = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
-        if (air_val.r != current_value.r) {
-            new_value = air_val;
-        } else {
-            new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
-        }
+        new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }
 
     // if steam -> increase steam counter
