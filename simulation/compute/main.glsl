@@ -50,7 +50,7 @@ const uint WATER_IDX = 3;
 
 // Rain Settings
 const float RAIN_MIN_STEAM_PER_REGION = float(128u * 128u);
-const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 2u); // raczej *3u zeby pozwolic na rozprzestrzenianie
+const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 2.5);
 
 // Tools
 #include "res://simulation/compute/common_utils.glslinc"
@@ -81,10 +81,7 @@ void main() {
 
     // update raining state; only once
     if (position == ivec3(0,0,0)) {
-        raining[curr_tick(simulation_timer)] = uint(is_raining(simulation_timer, grid_size));
-        // is_raining just read last step's total; zero it so the next step can count into it.
-        // Only this thread may read steam_count[prev]: other code must use was_raining().
-        // (Done here instead of a BufferClear from C#: an unaligned clear removes the D3D12 device.)
+        raining[curr_tick(simulation_timer)] = uint(will_rain(simulation_timer, grid_size));
         steam_count[prev_tick(simulation_timer)] = 0u;
     }
     

@@ -17,10 +17,55 @@ varying vec3 local_camera_pos;
 varying vec3 local_vertex_pos;
 varying flat ivec3 chunk_global_origin;
 
-// Steam (index 4) with .a == 0 is invisible unless solid_steam is on
-bool is_solid(ivec4 voxel) {
+// Steam (index 4) and rain (index 3) store a random 0..255 in .a (steam.glslinc, rain.glslinc,
+// WorldGenerator). It picks a transparency option 0..4 with the distributions below, then an alpha.
+float alpha_seed_unit(int a) {
+    return (float(a) + 0.5) / 256.0;
+}
+
+int rain_option(int a) {
+    float r = alpha_seed_unit(a);
+    if (r < 0.70) return 1;
+    if (r < 0.80) return 2;
+    if (r < 0.99) return 3;
+    return 4;
+}
+
+// floating: the steam moved last step (.g, its last y, differs from its y); otherwise it sits at the ceiling
+int steam_option(int a, bool floating) {
+    float r = alpha_seed_unit(a);
+    if (floating) {
+        if (r < 0.50) return 0;
+        if (r < 0.85) return 1;
+        if (r < 0.95) return 2;
+        if (r < 0.99) return 3;
+        return 4;
+    }
+    if (r < 0.50) return 0;
+    if (r < 0.70) return 1;
+    if (r < 0.80) return 2;
+    if (r < 0.90) return 3;
+    return 4;
+}
+
+float rain_alpha(ivec4 voxel) {
+    if (solid_rain) return 1.0;
+    if (voxel.b > 0) return 0.0;
+    const float alphas[5] = float[5](0.00, 0.20, 0.25, 0.30, 0.40);
+    return alphas[rain_option(voxel.a)];
+}
+
+float steam_alpha(ivec4 voxel, ivec3 pos) {
+    if (solid_steam) return 1.0;
+    if (voxel.b > 0) return 0.0; // rain transparency override
+    const float alphas[5] = float[5](0.00, 0.01, 0.02, 0.10, 0.20);
+    return alphas[steam_option(voxel.a, voxel.g != pos.y)];
+}
+
+// Steam whose alpha is 0 is invisible unless solid_steam is on
+bool is_solid(ivec4 voxel, ivec3 pos) {
     int state = voxel.r;
-    return state > 1 && !(state == 4 && voxel.a == 0 && !solid_steam);
+    return state > 1 && !(state == 4 && steam_alpha(voxel, pos) == 0.0);
 }
 
 uint pcg_hash(uint seed) {
@@ -167,7 +212,7 @@ void fragment() {
         int b_factor = voxel.b;
         int a_factor = voxel.a;
 
-        if (is_solid(voxel)) {
+        if (is_solid(voxel, global_voxel)) {
             int x = state % 256;
             int y = state / 256;
             vec4 color = texelFetch(color_palette, ivec2(x, y), 0);
@@ -205,25 +250,9 @@ void fragment() {
                     color = vec4(0.0, 0.0, float(a_factor) / 10000.0, color.a);
                 }
             }else if(state == 3){
-                if (solid_rain) {
-                    color.a = 1.0;
-                } else if (b_factor > 0) {
-                    color.a = 0.0;
-                } else {
-                    const int l = 5+1;
-                    const float rain_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20, 1.0);
-                    color.a = rain_alphas[clamp(a_factor, 0, l)];
-                }
+                color.a = rain_alpha(voxel);
             }else if(state == 4){
-                if (solid_steam) {
-                    color.a = 1.0;
-                } else if (b_factor > 0) {
-                    color.a = 0.0;
-                } else {
-                    const int l = 5+1;
-                    const float steam_alphas[l] = float[l](0.00, 0.01, 0.02, 0.10, 0.20, 1.0);
-                    color.a = steam_alphas[clamp(a_factor, 0, l)];
-                }
+                color.a = steam_alpha(voxel, global_voxel);
             }
 
             if (color.a > 0.0) {

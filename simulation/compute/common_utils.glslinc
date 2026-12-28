@@ -108,6 +108,11 @@ float rand_fast(uvec3 pos, uint frame_seed) {
     return float(pcg_hash(seed)) * (1.0 / 4294967295.0);
 }
 
+// Random 0..255 (e.g. the .a alpha seed of steam and rain)
+uint rand_byte(uvec3 pos, uint frame_seed) {
+    return min(uint(rand_fast(pos, frame_seed) * 256.0), 255u);
+}
+
 uint get_next_plant_index(){
     return atomicAdd(next_plant_id, 1u);
 }
@@ -779,14 +784,14 @@ uint curr_tick(uint time) {
     return time & 1u;
 }
 
-bool was_raining(uint time) {
+bool is_raining(uint time) {
     return bool(raining[prev_tick(time)]);
 }
 
-bool is_raining(uint time, uvec3 grid_size) {
+bool will_rain(uint time, uvec3 grid_size) {
     float regions = (float(grid_size.x) * float(grid_size.z) / float(128 * 128));
     float steam_count_per_region = steam_count[prev_tick(time)] / regions;
 
-    return was_raining(time) ? steam_count_per_region > RAIN_MIN_STEAM_PER_REGION
+    return is_raining(time) ? steam_count_per_region > RAIN_MIN_STEAM_PER_REGION
       : steam_count_per_region >= RAIN_MAX_STEAM_PER_REGION;
 }

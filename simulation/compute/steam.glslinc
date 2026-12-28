@@ -1,6 +1,6 @@
 // g channel - last y position
 // b channel - rain transparency override
-// a channel - corresponds to a specific alpha value | dda_render.gdshader, ~200 line
+// a channel - random 0..255, mapped to an alpha in dda_render*.gdshader (steam_alpha)
 
 uvec4 create_rain(uvec3 pos, uint seed, uint time);
 uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
@@ -9,12 +9,12 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
 
     bool reached_ceiling = current_value.g == pos.y;
 
-    current_value.b = was_raining(time) && !reached_ceiling ? 1 : 0;
+    current_value.b = is_raining(time) && !reached_ceiling ? 1 : 0;
 
     int new_state = 0;
-    if (was_raining(time) && reached_ceiling && r < 0.001 && neighbors[1][0][1].r == 0) {
+    if (is_raining(time) && reached_ceiling && r < 0.001 && neighbors[1][0][1].r == 0) {
         new_state = 1; // rain; only lowest layer
-    } else if (was_raining(time) && reached_ceiling && r < 0.002) {
+    } else if (is_raining(time) && reached_ceiling && r < 0.0015) {
         new_state = 2; // disappear; every steam block
     }
 
@@ -32,12 +32,5 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
 }
 
 uvec4 create_steam(uvec3 pos, uint seed, uint time) {
-    float r2 = rand_fast(pos, seed+2137);
-    uint transparency_option = 0;
-    if      (r2 < .50)  transparency_option = 0;
-    else if (r2 < .70)  transparency_option = 1;
-    else if (r2 < .80)  transparency_option = 2;
-    else if (r2 < .90)  transparency_option = 3;
-    else               transparency_option = 4;
-    return uvec4(4, pos.y, 0, transparency_option);
+    return uvec4(4, pos.y, 0, rand_byte(pos, seed + 2137u));
 }

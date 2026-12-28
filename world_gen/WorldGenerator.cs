@@ -23,7 +23,7 @@ public static class WorldGenerator
     internal static readonly ushort[] WATER_SEEDS_IDX = [];
     internal static readonly ushort[] GRASS_SEEDS_IDX = [10241, 10242, 10243, 10244];
 
-    #region Helpers
+    #region World Manipulation Helpers
     private static int CoordsToNo(Vector3I coords, Vector3I size)
     {
         Debug.Assert(InBounds(coords, size));
@@ -158,8 +158,11 @@ public static class WorldGenerator
         return count - failCount;
     }
 
+    // private static int 
+
     #endregion
-    #region Generation
+
+    #region Generation Helpers
 
     private static void GenerateLandmassAndWater(
         ushort[] world,
@@ -181,14 +184,9 @@ public static class WorldGenerator
             else if (y <= waterLevel) world[idx] = WATER_IDX;
             else if (y >= ceilingMap[x, z]) world[idx] = VOID_IDX;
             else if (y == ceilingMap[x, z] - 1 && GD.Randf() < .99) {
-                float r = GD.Randf();
-                ushort transparency_option = 0;
-                if      (r < .50)  transparency_option = 0;
-                else if (r < .70)  transparency_option = 1;
-                else if (r < .80)  transparency_option = 2;
-                else if (r < .90)  transparency_option = 3;
-                else               transparency_option = 4;
-                CopyBlock(world, i, [STEAM_IDX, 0, 0, transparency_option]);
+                // .a = random 0..255; the render shader turns it into an alpha
+                var alphaSeed = (ushort)GD.RandRange(0, 255);
+                CopyBlock(world, i, [STEAM_IDX, 0, 0, alphaSeed]);
             }
             else world[idx] = AIR_IDX;
         }
