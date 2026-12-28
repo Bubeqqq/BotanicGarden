@@ -12,10 +12,10 @@ uvec4 calculate_steam(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time)
     current_value.b = is_raining(time) && !reached_ceiling ? 1 : 0;
 
     int new_state = 0;
-    if (is_raining(time) && reached_ceiling && r < 0.001 && neighbors[1][0][1].r == 0) {
+    if        (is_raining(time) && reached_ceiling && r < 0.0010 && neighbors[1][0][1].r == 0u) {
         new_state = 1; // rain; only lowest layer
-    } else if (is_raining(time) && reached_ceiling && r < 0.0015) {
-        new_state = 2; // disappear; every steam block
+    } else if (is_raining(time) && reached_ceiling && r < 0.0015 && neighbors[1][0][1].r == 4u) {
+        new_state = 2; // disappear; not the lowest layer
     }
 
     if (new_state == 1) {

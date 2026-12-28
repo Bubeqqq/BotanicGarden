@@ -183,7 +183,7 @@ public static class WorldGenerator
             if (y <= heightMap[x, z]) world[idx] = DIRT_IDX;
             else if (y <= waterLevel) world[idx] = WATER_IDX;
             else if (y >= ceilingMap[x, z]) world[idx] = VOID_IDX;
-            else if (y == ceilingMap[x, z] - 1 && GD.Randf() < .99) {
+            else if (y < ceilingMap[x, z] && y >= ceilingMap[x, z] - 2 && GD.Randf() < 0.80) {
                 // .a = random 0..255; the render shader turns it into an alpha
                 var alphaSeed = (ushort)GD.RandRange(0, 255);
                 CopyBlock(world, i, [STEAM_IDX, 0, 0, alphaSeed]);
@@ -197,12 +197,39 @@ public static class WorldGenerator
     // - fix model (round corners)
     // - use one model with rotations
     // -- add vertical connectors
+    // -- abstract into a function that spawns objects in a line?
     private static void GeneratePerimiterFence(
         ushort[] world,
         Vector3I gridSize,
         int[,] heightMap
     )
     {
+        {
+            Vector3I fencePicketSize = new(5, 20, 2);
+            int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
+            var fencePicketData = new ushort[4 * fencePicketCount];
+
+            for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+            // var corners = new Vector3I[4];
+            var corners = new Vector3I[2*fencePicketSize.Z];
+            for (int z = 0; z < fencePicketSize.Z; z++)
+            {
+                int idxL = CoordsToNo(new Vector3I(0,                   fencePicketSize.Y-1, z), fencePicketSize);
+                int idxR = CoordsToNo(new Vector3I(fencePicketSize.X-1, fencePicketSize.Y-1, z), fencePicketSize);
+                fencePicketData[4*idxL] = IGNORE_IDX;
+                fencePicketData[4*idxR] = IGNORE_IDX;
+            }
+
+            var fencePicket = new Model(
+                new Vector3I(1, 5, 2),
+                fencePicketSize,
+                fencePicketData
+            );
+
+            // PasteModel(world, gridSize, new Vector3I((gridSize/2).X, heightMap[(gridSize/2).X, (gridSize/2).Z], (gridSize/2).Z), fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+        }
+
+        // old
         {
             Vector3I fencePicketSize = new(2, 20, 5);
             int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;

@@ -33,12 +33,12 @@ layout(push_constant, std430) uniform Params {
 } params;
 
 // Water params
-const uint MAX_WATER_LEVEL = 5000u;
-const uint TRANSFER_RATE = 5u;
-const uint TICKS_BETWEEN_SOIL_DRYING = 3u;
+const uint MAX_WATER_LEVEL = 10000u;
+const uint TRANSFER_RATE = 10u;
+const uint TICKS_BETWEEN_SOIL_DRYING = 6u;
 
 // Plants dying
-const uint TICKS_BETWEEN_PLANTS_DRYING = 3u;
+const uint TICKS_BETWEEN_PLANTS_DRYING = 6u;
 
 // Grass
 const uint TICKS_BETWEEN_GRASS_DRYING = 1u;
@@ -50,7 +50,7 @@ const uint WATER_IDX = 3;
 
 // Rain Settings
 const float RAIN_MIN_STEAM_PER_REGION = float(128u * 128u);
-const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 2.5);
+const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 2);
 
 // Tools
 #include "res://simulation/compute/common_utils.glslinc"
@@ -115,7 +115,9 @@ void main() {
             }
         }
     }
+
     //111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+
     // if a new block needs gravity add it here and to `common_utils.glslinc > check_gravity_effect`
     if(type == 0){ // Special voxels
         if(index == 0){ // Air

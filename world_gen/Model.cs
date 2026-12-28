@@ -144,7 +144,7 @@ public class Model(Vector3I origin, Vector3I size, ushort[] data)
                 IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
 
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
-                STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
+                STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0,
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0
             ]
         ),
@@ -182,7 +182,7 @@ public class Model(Vector3I origin, Vector3I size, ushort[] data)
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0,
 
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
-                STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
+                STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0,
                 IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0
             ]
         ),
@@ -284,7 +284,7 @@ public class Model(Vector3I origin, Vector3I size, ushort[] data)
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
 
-                IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0,
+                IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0,
                 IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
@@ -304,19 +304,19 @@ public class Model(Vector3I origin, Vector3I size, ushort[] data)
             new Vector3I(5, 5, 5),
             [
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0,
-                IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
+                IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
                 IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
                 IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
                 IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0,
 
-                IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
+                IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, IGNORE_IDX,0,0,0,
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
                 IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
 
-                STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
-                STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
+                STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
+                STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0,
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
                 STONE_IDX ,0,0,0, STONE_IDX ,0,0,0, IGNORE_IDX,0,0,0, STONE_IDX ,0,0,0, STONE_IDX ,0,0,0,
