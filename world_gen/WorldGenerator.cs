@@ -281,7 +281,7 @@ public static class WorldGenerator
 
     // Todo:
     // - add vertical connectors
-    private static void GeneratePerimiterFence(
+    private static void GeneratePerimeterFence(
         ushort[] world,
         Vector3I gridSize,
         int[,] heightMap
@@ -426,7 +426,7 @@ public static class WorldGenerator
         int[,] ceilingMap = map.Convert(x => (int)((x * ceilingHeight) + (gridSize.Y - ceilingHeight)));
 
         GenerateLandmassAndWater(world, gridSize, heightMap, ceilingMap, VoxelCount, waterLevel);
-        GeneratePerimiterFence(world, gridSize, heightMap);
+        GeneratePerimeterFence(world, gridSize, heightMap);
         // change rock models to be more unique
         GenerateRocks(world, gridSize, heightMap, regionCount);
         GenerateLandSeeds(world, gridSize, heightMap, regionCount);

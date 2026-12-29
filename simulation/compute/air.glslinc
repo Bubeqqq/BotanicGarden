@@ -175,9 +175,9 @@ uvec4 update_pulled_block(uvec4[3][3][3] neighbors, uvec4 result, ivec3 src, boo
     return update_block(neighbors, pos, seed, time);
 }
 
-// Destination side of gravity: this air-like cell (is_airlike: air or grass) decides which gravity
+// Destination side of gravity: this air-like cell (is_airlike: air) decides which gravity
 // block (if any) moves into it and replaces it.
-// The source side is calculate_gravity_blocks (common_utils.glslinc); both must check the same things.
+// The source side is calculate_gravity_blocks (gravity.glslinc); both must check the same things.
 uvec4 check_gravity_blocks(uvec4[3][3][3] neighbors, uvec3 pos, uint seed, uint time) {
     uvec4 result = neighbors[1][1][1]; // air
     ivec3 result_src = ivec3(1); // where result comes from: itself until something moves in
