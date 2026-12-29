@@ -102,7 +102,7 @@ void main() {
         return;
     }
     
-    //types that requeire scanning 
+    //types that require scanning 
     uvec4 neighbors[3][3][3];
 
     for (int dx = -1; dx <= 1; dx++) {

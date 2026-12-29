@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Net.Http.Headers;
 using System.ComponentModel;
+using System.Numerics;
 
 namespace BotanicGarden.WorldGen;
 
@@ -158,7 +159,92 @@ public static class WorldGenerator
         return count - failCount;
     }
 
-    // private static int 
+    private static int[] SmartScatter(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        double regionCount,
+        Model[] models,
+        double modelCountPerRegion,
+        int verticalOffset,
+        ushort[] allowedSpawnBlockTypes,
+        ushort[] allowedReplaceBlockTypes,
+        ushort[] ignoreCopyBlockTypes,
+        int ignorePerimeterWidth = 0,
+        bool randomizeRotation = false,
+        int maxFail = 20
+    )
+    {
+        if (models.Length == 0) return [];
+
+        double modelCountPerType = modelCountPerRegion * regionCount / models.Length;
+        var counts = new int[models.Length];
+
+        Vector2I posMin = new (ignorePerimeterWidth, ignorePerimeterWidth);
+        Vector2I posMax = new(gridSize.X - ignorePerimeterWidth - 1, gridSize.Z - ignorePerimeterWidth - 1);
+
+        for (int i = 0; i < models.Length; i++)
+        {
+            var model = models[i];
+            counts[i] = ScatterModel(world, gridSize, posMin, posMax, heightMap, model, (int)Math.Ceiling(modelCountPerType), 1, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation, maxFail);
+        }
+        return counts;
+    }
+
+
+    private static int StackModels(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        Vector3I start,
+        Vector3I offset,
+        int count,
+        Model model,
+        ushort[] allowedSpawnBlockTypes,
+        ushort[] allowedReplaceBlockTypes,
+        ushort[] ignoreCopyBlockTypes,
+        bool placeOnGroundLevel = false,
+        int GroundLevelOffset = 0,
+        bool randomizeRotation = false
+    )
+    {
+        int success = 0;
+        for (int i = 0; i < count; i++)
+        {
+            Vector3I pos = start + i * offset;
+            if (placeOnGroundLevel) pos.Y = heightMap[pos.X, pos.Z] + GroundLevelOffset;
+            success += PasteModel(world, gridSize, pos, model, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation) ? 1 : 0;
+        }
+        return success;
+    }
+
+    private static int DistributeModels(
+        ushort[] world,
+        Vector3I gridSize,
+        int[,] heightMap,
+        Vector3I start,
+        Vector3I end,
+        int count,
+        Model model,
+        ushort[] allowedSpawnBlockTypes,
+        ushort[] allowedReplaceBlockTypes,
+        ushort[] ignoreCopyBlockTypes,
+        bool placeOnGroundLevel = false,
+        int GroundLevelOffset = 0,
+        bool ignoreLast = false,
+        bool randomizeRotation = false
+    )
+    {
+        int success = 0;
+        if (ignoreLast) count--;
+        for (int i = 0; i <= count; i++)
+        {
+            Vector3I pos = start + (Vector3I)((Godot.Vector3)(end-start) * i / count);
+            if (placeOnGroundLevel) pos.Y = heightMap[pos.X, pos.Z] + GroundLevelOffset;
+            success += PasteModel(world, gridSize, pos, model, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation) ? 1 : 0;
+        }
+        return success;
+    }
 
     #endregion
 
@@ -194,145 +280,55 @@ public static class WorldGenerator
 
 
     // Todo:
-    // - fix model (round corners)
-    // - use one model with rotations
-    // -- add vertical connectors
-    // -- abstract into a function that spawns objects in a line?
+    // - add vertical connectors
     private static void GeneratePerimiterFence(
         ushort[] world,
         Vector3I gridSize,
         int[,] heightMap
     )
     {
+        Vector3I fencePicketSize = new(5, 20, 2);
+        int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
+        var fencePicketData = new ushort[4 * fencePicketCount];
+
+        for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+        // remove corners
+        for (int z = 0; z < fencePicketSize.Z; z++)
         {
-            Vector3I fencePicketSize = new(5, 20, 2);
-            int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
-            var fencePicketData = new ushort[4 * fencePicketCount];
-
-            for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
-            // var corners = new Vector3I[4];
-            var corners = new Vector3I[2*fencePicketSize.Z];
-            for (int z = 0; z < fencePicketSize.Z; z++)
-            {
-                int idxL = CoordsToNo(new Vector3I(0,                   fencePicketSize.Y-1, z), fencePicketSize);
-                int idxR = CoordsToNo(new Vector3I(fencePicketSize.X-1, fencePicketSize.Y-1, z), fencePicketSize);
-                fencePicketData[4*idxL] = IGNORE_IDX;
-                fencePicketData[4*idxR] = IGNORE_IDX;
-            }
-
-            var fencePicket = new Model(
-                new Vector3I(1, 5, 2),
-                fencePicketSize,
-                fencePicketData
-            );
-
-            // PasteModel(world, gridSize, new Vector3I((gridSize/2).X, heightMap[(gridSize/2).X, (gridSize/2).Z], (gridSize/2).Z), fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
+            int idxL = CoordsToNo(new Vector3I(0,                   fencePicketSize.Y-1, z), fencePicketSize);
+            int idxR = CoordsToNo(new Vector3I(fencePicketSize.X-1, fencePicketSize.Y-1, z), fencePicketSize);
+            fencePicketData[4*idxL] = IGNORE_IDX;
+            fencePicketData[4*idxR] = IGNORE_IDX;
         }
 
-        // old
-        {
-            Vector3I fencePicketSize = new(2, 20, 5);
-            int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
-            var fencePicketData = new ushort[4 * fencePicketCount];
+        var fencePicket = new Model(
+            new Vector3I(1, 5, 2),
+            fencePicketSize,
+            fencePicketData
+        );
 
-            for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+        int perimeterWidth = 4;
+        int count = (gridSize.X - 2 * perimeterWidth) / 7;
+        int padding = fencePicket.size.X/2 + 1;
+        Vector3I corner0 = new(perimeterWidth,                  0, perimeterWidth);
+        Vector3I corner1 = new(gridSize.X - perimeterWidth - 1, 0, perimeterWidth);
+        Vector3I corner2 = new(gridSize.X - perimeterWidth - 1, 0, gridSize.Z - perimeterWidth - 1);
+        Vector3I corner3 = new(perimeterWidth,                  0, gridSize.Z - perimeterWidth - 1);
 
-            var fencePicket = new Model(
-                new Vector3I(1, 5, 2),
-                fencePicketSize,
-                fencePicketData
-            );
-            {
-                var startPosition = new Vector2I(3, 8);
-                var offset = new Vector2I(0, 7);
-                for (int i = 0; i < gridSize.Z/offset.Y; ++i)
-                {
-                    Vector2I xz = startPosition + offset * i;
-                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-                    // GD.PrintS(position);
-                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-                }
-            }
-            {
-                var startPosition = new Vector2I(gridSize.X - 3, 8);
-                var offset = new Vector2I(0, 7);
-                for (int i = 0; i < gridSize.Z/offset.Y; ++i)
-                {
-                    Vector2I xz = startPosition + offset * i;
-                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-                    // GD.PrintS(position);
-                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-                }
-            }
-        }
+        DistributeModels(world, gridSize, heightMap, corner0 + new Vector3I(padding,0,0), corner1 - new Vector3I(padding,0,0),
+            count, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], [], true, 1, true);
+        fencePicket = fencePicket.RotateY270();
 
-        {
-            Vector3I fencePicketSize = new(5, 20, 2);
-            int fencePicketCount = fencePicketSize.X * fencePicketSize.Y * fencePicketSize.Z;
-            var fencePicketData = new ushort[4 * fencePicketCount];
+        DistributeModels(world, gridSize, heightMap, corner1 + new Vector3I(0,0,padding), corner2 - new Vector3I(0,0,padding),
+            count, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], [], true, 1, true);
+        fencePicket = fencePicket.RotateY270();
 
-            for (int i = 0; i < fencePicketCount; ++i) fencePicketData[4*i] = WOOD_IDX;
+        DistributeModels(world, gridSize, heightMap, corner2 - new Vector3I(padding,0,0), corner3 + new Vector3I(padding,0,0),
+            count, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], [], true, 1, true);
+        fencePicket = fencePicket.RotateY270();
 
-            var fencePicket = new Model(
-                new Vector3I(1, 5, 2),
-                fencePicketSize,
-                fencePicketData
-            );
-
-            {
-                var startPosition = new Vector2I(8, 3);
-                var offset = new Vector2I(7, 0);
-                for (int i = 0; i < gridSize.X/offset.X; ++i)
-                {
-                    Vector2I xz = startPosition + offset * i;
-                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-                    // GD.PrintS(position);
-                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-                }
-            }
-            {
-                var startPosition = new Vector2I(8, gridSize.X - 3);
-                var offset = new Vector2I(7, 0);
-                for (int i = 0; i < gridSize.X/offset.X; ++i)
-                {
-                    Vector2I xz = startPosition + offset * i;
-                    var position = new Vector3I(xz.X, heightMap[xz.X, xz.Y]+1, xz.Y);
-                    GD.PrintS(position);
-                    PasteModel(world, gridSize, position, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], []);
-                }
-            }
-        }
-    }
-    private static int[] SmartScatter(
-        ushort[] world,
-        Vector3I gridSize,
-        int[,] heightMap,
-        double regionCount,
-        Model[] models,
-        double modelCountPerRegion,
-        int verticalOffset,
-        ushort[] allowedSpawnBlockTypes,
-        ushort[] allowedReplaceBlockTypes,
-        ushort[] ignoreCopyBlockTypes,
-        int ignorePerimeterWidth = 0,
-        bool randomizeRotation = false,
-        int maxFail = 20
-    )
-    {
-        if (models.Length == 0) return [];
-
-        double modelCountPerType = modelCountPerRegion * regionCount / models.Length;
-        var counts = new int[models.Length];
-
-        Vector2I posMin = new (ignorePerimeterWidth, ignorePerimeterWidth);
-        Vector2I posMax = new(gridSize.X - ignorePerimeterWidth - 1, gridSize.Z - ignorePerimeterWidth - 1);
-
-        for (int i = 0; i < models.Length; i++)
-        {
-            var model = models[i];
-            counts[i] = ScatterModel(world, gridSize, posMin, posMax, heightMap, model, (int)Math.Ceiling(modelCountPerType), 1, allowedSpawnBlockTypes, allowedReplaceBlockTypes, ignoreCopyBlockTypes, randomizeRotation, maxFail);
-        }
-        return counts;
+        DistributeModels(world, gridSize, heightMap, corner3 - new Vector3I(0,0,padding), corner0 + new Vector3I(0,0,padding),
+            count, fencePicket, [AIR_IDX], [DIRT_IDX, AIR_IDX, WATER_IDX], [], true, 1, true);
     }
 
     private static int[] GenerateRocks(
