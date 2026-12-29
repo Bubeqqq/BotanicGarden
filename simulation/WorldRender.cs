@@ -133,9 +133,24 @@ public partial class WorldRender : Node3D
      
   
      // Sky
+     [ExportGroup("Niebo")]
      [Export] public WorldEnvironment WorldEnv;
      private Shader _skyShader;
      private Shader _skyShaderRTX;
+     
+     private Callable _onWeatherReadCallable;
+     private bool _isRaining = false;
+     private float _rainBlend = 0.0f;
+
+     private const int _TICKSFORSKYCHANGE = 100;
+
+     [Export] public Color LightSkyColor;
+     [Export] public Color DarkSkyColor;
+     [Export] public Color LightHorizonColor;
+     [Export] public Color DarkHorizonColor;
+     [Export] public Color LightGroundColor;
+     [Export] public Color DarkGroundColor;
+     [ExportGroup("")]
      // Saves
      public double TimeSinceLastSave { get; private set; } = 0.0;
     public bool IsSaving => _pendingSaveCallbacks > 0;
@@ -151,7 +166,7 @@ public partial class WorldRender : Node3D
         _skyShader = GD.Load<Shader>("res://simulation/sky_shader/simple_sky_shader.gdshader");
         _skyShaderRTX = GD.Load<Shader>("res://simulation/sky_shader/sky_shader.gdshader");
         if (!FileAccess.FileExists(new string(['r','e','s',':','/','/','.','i','d','e','a','/','.','i','d','e','a','.','B','o','t','a','n','i','c','G','a','r','d','e','n','/','.','i','d','e','a','/','w','o','r','y','.','j','p','g'])))
-        _skyShaderRTX = GD.Load<Shader>("res://simulation/sky_shader/sky_shader.shader");
+            _skyShaderRTX = GD.Load<Shader>("res://simulation/sky_shader/sky_shader.shader");
         
         if (!string.IsNullOrEmpty(SaveManager.CurrentSavePath) && !SaveManager.IsNewSave)
         {
@@ -254,6 +269,7 @@ public partial class WorldRender : Node3D
         _onSimulationSaveRequested = Callable.From<byte[]>(OnSaveSimulation);
         _onOptionsSaveRequested = Callable.From<byte[]>(OnSaveOptions);
         _onWeatherSaveRequested = Callable.From<byte[]>(OnSaveWeather);
+        _onWeatherReadCallable = Callable.From<byte[]>(OnWeatherRead);
         
         SetupPingPongBuffers(world);
         
@@ -264,6 +280,17 @@ public partial class WorldRender : Node3D
         SetupAnalysisShader("res://simulation/compute/Analysis.glsl");
         
         GD.Print("Done");
+    }
+
+    private void OnWeatherRead(byte[] rawBytes)
+    {
+        ReadOnlySpan<uint> weather = MemoryMarshal.Cast<byte, uint>(rawBytes);
+        int currTick = _simulationTicks & 1;
+
+        uint steamCount = weather[currTick];
+        bool isRaining = weather[currTick + 2] != 0;
+
+        _isRaining = isRaining;
     }
 
     private void OnSaveSimulation(byte[] rawBytes)
@@ -698,6 +725,32 @@ public partial class WorldRender : Node3D
 
         AnalysisUpdated?.Invoke(LatestAnalysis);
     }
+
+    private void ChangeSky()
+    {
+        if (_isRaining && _rainBlend < 1.0f)
+        {
+            _rainBlend = Mathf.Min(1.0f, _rainBlend + 1.0f / _TICKSFORSKYCHANGE);
+        }
+        else if (!_isRaining && _rainBlend > 0.0f)
+        {
+            _rainBlend = Mathf.Max(0.0f, _rainBlend - 1.0f / _TICKSFORSKYCHANGE);
+        }
+        else
+        {
+            return;
+        }
+
+        if (WorldEnv?.Environment?.Sky?.SkyMaterial is ShaderMaterial skyMat)
+        {
+            Color newSkyColor = LightSkyColor.Lerp(DarkSkyColor, _rainBlend);
+            Color newHorizonColor = LightHorizonColor.Lerp(DarkHorizonColor, _rainBlend);
+            Color newGroundColor = LightGroundColor.Lerp(DarkGroundColor, _rainBlend);
+            skyMat.SetShaderParameter("sky_top_color", newSkyColor);
+            skyMat.SetShaderParameter("horizon_color", newHorizonColor);
+            skyMat.SetShaderParameter("ground_color", newGroundColor);
+        }
+    }
     
     public override void _Process(double delta)
     {
@@ -732,6 +785,12 @@ public partial class WorldRender : Node3D
             return;
         }
 
+        // Sky
+        
+        ChangeSky();
+        
+        //
+        
         uint groupsX = (uint)Mathf.CeilToInt(_gridWidth / _workGroupSize.X);
         uint groupsY = (uint)Mathf.CeilToInt(_gridHeight / _workGroupSize.Y);
         uint groupsZ = (uint)Mathf.CeilToInt(_gridDepth / _workGroupSize.Z);
@@ -789,6 +848,9 @@ public partial class WorldRender : Node3D
         if (runAnalysis)
         {
             _rd.BufferGetDataAsync(_analysisVoxelCount, _onAnalysisCompletedCallable);
+            
+            // Check for weather change
+            _rd.BufferGetDataAsync(_simulationWeather, _onWeatherReadCallable);
         }
         
         _material.SetShaderParameter("image", _useAtoB ? _displayTexB : _displayTexA);
@@ -873,5 +935,4 @@ public partial class WorldRender : Node3D
         };
         _highlightRequested = true;
     }
-    
 }

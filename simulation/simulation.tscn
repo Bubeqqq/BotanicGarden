@@ -70,7 +70,7 @@ shadow_offset = Vector2(0, 3.41)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3bcky"]
 shader = ExtResource("7_3bcky")
 shader_parameter/sky_top_color = Color(0.031, 0.29, 1, 1)
-shader_parameter/sky_horizon_color = Color(0.35, 0.65, 0.95, 1)
+shader_parameter/horizon_color = Color(0.35, 0.65, 0.95, 1)
 shader_parameter/ground_color = Color(0, 0.301, 0.687, 1)
 shader_parameter/sky_curve = 0.05
 shader_parameter/horizon_offset = -0.15
@@ -86,6 +86,12 @@ sky = SubResource("Sky_iwi17")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5194893, 0)
 script = ExtResource("1_nsnmm")
 WorldEnv = NodePath("WorldEnvironment")
+LightSkyColor = Color(0.03137255, 0.2901961, 1, 1)
+DarkSkyColor = Color(0.00080156955, 0.10319982, 0.47166538, 1)
+LightHorizonColor = Color(0.34901962, 0.6509804, 0.9490196, 1)
+DarkHorizonColor = Color(0.031127336, 0.2148315, 0.37297538, 1)
+LightGroundColor = Color(0, 0.3019608, 0.6862745, 1)
+DarkGroundColor = Color(0, 0.15397918, 0.37897336, 1)
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=1958936380 node_paths=PackedStringArray("ControlsPanel", "SelectedBlockColor", "SelectedBlockLabel", "worldRender", "selectedBlockPanel", "hotbarPanel", "RadiusLabel", "DensityLabel")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)

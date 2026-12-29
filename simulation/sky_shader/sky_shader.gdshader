@@ -28,12 +28,12 @@ shader_type sky;
 // ---------------------------------------------------------------- Gradient --
 group_uniforms gradient;
 
-uniform vec3 zenith_color : source_color = vec3(0.031, 0.29, 1);
-uniform vec3 horizon_color : source_color = vec3(0.031, 0.29, 1);
+uniform vec3 sky_top_color : source_color = vec3(0.031, 0.29, 1);
+uniform vec3 horizon_color : source_color = vec3(0.35, 0.65, 0.95);
 uniform vec3 ground_color : source_color = vec3(0.0, 0.301, 0.687);
 
 // Vertical gradient transition.
-uniform float gradient_height : hint_range(0.1, 1.0) = 0.1;
+uniform float gradient_height : hint_range(0.1, 1.0) = 0.3;
 
 
 // ------------------------------------------------------------------ Clouds --
@@ -185,7 +185,7 @@ float cloud_field(vec2 p) {
 vec3 sky_gradient(float y) {
     float t = smoothstep(0.0, gradient_height, y);
 
-    vec3 c = mix(horizon_color, zenith_color, t);
+    vec3 c = mix(horizon_color, sky_top_color, t);
 
     float below = smoothstep(0.0, 0.25, -y);
 
