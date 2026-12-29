@@ -776,16 +776,22 @@ uvec4 find_grass_on_y_axis_with_minimal_water(int y, uint min_water_level, uvec4
     return uvec4(0u);
 }
 
-uint prev_tick(uint time) {
-    return (time+1) & 1u;
-}
+// WEATHER
 
 uint curr_tick(uint time) {
     return time & 1u;
 }
 
+uint next_tick(uint time) {
+    return (time+1) & 1u;
+}
+
+uint prev_tick(uint time) {
+    return (time-1) & 1u;
+}
+
 bool is_raining(uint time) {
-    return bool(raining[prev_tick(time)]);
+    return bool(raining[curr_tick(time)]);
 }
 
 bool will_rain(uint time, uvec3 grid_size) {

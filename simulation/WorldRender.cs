@@ -7,6 +7,7 @@ using BotanicGarden.WorldGen;
 using System.Reflection.Metadata;
 using FileAccess = Godot.FileAccess;
 using BotanicGarden.Common.Saves;
+using BotanicGarden.Menu;
 // using System.Numerics;
 
 namespace BotanicGarden.Simulation;
@@ -30,7 +31,6 @@ public partial class WorldRender : Node3D
 	private const int _chunkWidth = 32, _chunkDepth = 32, _chunkHeight = 32;
 	private int _gridWidth = 256, _gridDepth = 256, _gridHeight = 128;
 	private int _minTerrainHeight = 10, _maxTerrainHeight = 45;
-	// private const float _waterPercentage = 0.4f;
 	private int _waterLevel = 24;
 	
 	//  -GPU
@@ -117,6 +117,7 @@ public partial class WorldRender : Node3D
 	//Simulation loading and saving
 	private Callable _onSimulationSaveRequested;
 	private Callable _onOptionsSaveRequested;
+	private Callable _onWeatherSaveRequested;
 	private string _simulationSavePath;
 	 /*
 	  *  Options file
@@ -173,16 +174,18 @@ public partial class WorldRender : Node3D
 		
 		byte[] rawBytesOptions = File.ReadAllBytes(path + "/options.conf");
 		ReadOnlySpan<int> options = MemoryMarshal.Cast<byte, int>(rawBytesOptions);
-		
-		 _gridWidth = options[1];
-		 _gridHeight = options[2];
-		 _gridDepth = options[3];
-		 _minTerrainHeight = options[4];
-		 _maxTerrainHeight = options[5];
-		 _simulationTicks = options[6];
-		 _waterLevel = options[7];
 
-		StartSimulation(voxels.ToArray(), options.ToArray());
+	    _gridWidth = options[1];
+		_gridHeight = options[2];
+		_gridDepth = options[3];
+		_minTerrainHeight = options[4];
+		_maxTerrainHeight = options[5];
+		_simulationTicks = options[6];
+		_waterLevel = options[7];
+
+		byte[] rawBytesWeather = File.ReadAllBytes(path + "/weather.bin");
+		
+		StartSimulation(voxels.ToArray(), options.ToArray(), rawBytesWeather);
 	}
 
 	public void SaveSimulationToFile(string path)
@@ -198,6 +201,7 @@ public partial class WorldRender : Node3D
 
 		_rd.TextureGetDataAsync(_useAtoB ? _texA : _texB, 0, _onSimulationSaveRequested);
 		_rd.BufferGetDataAsync(_plantIndex, _onOptionsSaveRequested);
+		_rd.BufferGetDataAsync(_simulationWeather, _onWeatherSaveRequested);
 	}
 
 	public void GenerateNewSimulation(
@@ -221,10 +225,10 @@ public partial class WorldRender : Node3D
 		Vector3I worldSize = new(_gridWidth, _gridHeight, _gridDepth);
 		var voxels = WorldGenerator.Generate(worldSize, _minTerrainHeight, _maxTerrainHeight, _waterLevel);
 		
-		StartSimulation(voxels, new int[1]);
+		StartSimulation(voxels, new int[1], null);
 	}
 
-	private void StartSimulation(ushort[] world, int[] options)
+	private void StartSimulation(ushort[] world, int[] options, byte[] weather)
 	{
 		_useAtoB = true;
 		
@@ -247,10 +251,11 @@ public partial class WorldRender : Node3D
 		_onAnalysisCompletedCallable = Callable.From<byte[]>(OnAnalysisCompleted);
 		_onSimulationSaveRequested = Callable.From<byte[]>(OnSaveSimulation);
 		_onOptionsSaveRequested = Callable.From<byte[]>(OnSaveOptions);
+		_onWeatherSaveRequested = Callable.From<byte[]>(OnSaveWeather);
 		
 		SetupPingPongBuffers(world);
 		
-		SetupComputeShaderData("res://voxel_data/voxel_data.json", options[0]);
+		SetupComputeShaderData("res://voxel_data/voxel_data.json", options[0], weather);
 		SetComputeShader("res://simulation/compute/main.glsl", 0.02f);
 
 		SetupInteractionShader("res://simulation/compute/interaction.glsl");
@@ -292,6 +297,12 @@ public partial class WorldRender : Node3D
 
 		byte[] bytes = MemoryMarshal.AsBytes(options.AsSpan()).ToArray();
 		File.WriteAllBytes(Path.Combine(_simulationSavePath, "options.conf"), bytes);
+		OnSingleSaveFinished();
+	}
+
+	private void OnSaveWeather(byte[] rawBytes)
+	{
+		File.WriteAllBytes(Path.Combine(_simulationSavePath, "weather.bin"), rawBytes);
 		OnSingleSaveFinished();
 	}
 	
@@ -488,7 +499,7 @@ public partial class WorldRender : Node3D
 		}
 	}
 
-	private void SetupComputeShaderData(string path, int plantIndex)
+	private void SetupComputeShaderData(string path, int plantIndex, byte[] weather)
 	{
 		var voxelData = VoxelData.LoadStruct(path);
 		byte[] voxelByte = MemoryMarshal.AsBytes(voxelData.AsSpan()).ToArray();
@@ -500,7 +511,9 @@ public partial class WorldRender : Node3D
 		byte[] simulationTimerByte = BitConverter.GetBytes((uint)1);
 		_simulationTimer = _rd.StorageBufferCreate((uint)simulationTimerByte.Length, simulationTimerByte);
 
-		_simulationWeather = _rd.StorageBufferCreate(16u, new byte[16]);
+		if (weather == null || weather.Length != 16)
+			weather = new byte[16];
+		_simulationWeather = _rd.StorageBufferCreate(16u, weather);
 	}
 	
 	private void SetComputeShader(string computePath, float timePerSimulation)
@@ -758,7 +771,6 @@ public partial class WorldRender : Node3D
 		
 		byte[] simulationTicksBytes = BitConverter.GetBytes(_simulationTicks);
 		_rd.BufferUpdate(_simulationTimer, 0u, (uint)simulationTicksBytes.Length, simulationTicksBytes);
-		// steam_count needs no clear here: main.glsl resets the slot itself (thread 0,0,0)
 		
 		var simList = _rd.ComputeListBegin();
 		_rd.ComputeListBindComputePipeline(simList, _pipeline);

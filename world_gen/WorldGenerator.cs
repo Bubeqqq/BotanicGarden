@@ -269,7 +269,7 @@ public static class WorldGenerator
             if (y <= heightMap[x, z]) world[idx] = DIRT_IDX;
             else if (y <= waterLevel) world[idx] = WATER_IDX;
             else if (y >= ceilingMap[x, z]) world[idx] = VOID_IDX;
-            else if (y < ceilingMap[x, z] && y >= ceilingMap[x, z] - 2 && GD.Randf() < 0.80) {
+            else if (y < ceilingMap[x, z] && y >= ceilingMap[x, z] - 2 && GD.Randf() < 0.9) {
                 // .a = random 0..255; the render shader turns it into an alpha
                 var alphaSeed = (ushort)GD.RandRange(0, 255);
                 CopyBlock(world, i, [STEAM_IDX, 0, 0, alphaSeed]);

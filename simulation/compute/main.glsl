@@ -23,7 +23,6 @@ layout(set = 0, binding = 4, std430) restrict coherent buffer SimulationTimerBuf
 };
 
 layout(set = 0, binding = 5, std430) restrict coherent buffer WeatherBuffer {
-    // use (time & 1) for this tick
     uint steam_count[2];
     uint raining[2];
 };
@@ -79,10 +78,10 @@ void main() {
 	ivec3 position = ivec3(gl_GlobalInvocationID.xyz);
 	ivec3 grid_size = imageSize(input_img);
 
-    // update raining state; only once
+    // Update Weather
     if (position == ivec3(0,0,0)) {
-        raining[curr_tick(simulation_timer)] = uint(will_rain(simulation_timer, grid_size));
-        steam_count[prev_tick(simulation_timer)] = 0u;
+        raining[next_tick(simulation_timer)] = uint(will_rain(simulation_timer, grid_size));
+        steam_count[next_tick(simulation_timer)] = 0u;
     }
     
     if (position.x >= grid_size.x || position.y >= grid_size.y || position.z >= grid_size.z) { //if voxel is out of bounds
@@ -134,8 +133,8 @@ void main() {
         new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }
 
-    // if steam -> increase steam counter
-    if (new_value.r == 4u) atomicAdd(steam_count[simulation_timer & 1u], 1u);
+    // Count the steam this step produces into the next step's slot; will_rain reads it next step.
+    if (new_value.r == 4u) atomicAdd(steam_count[next_tick(simulation_timer)], 1u);
 
     imageStore(output_img, position, new_value);
 }
