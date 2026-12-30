@@ -1,0 +1,130 @@
+// Directions
+
+const uint BEE_UP =      1u;
+const uint BEE_DOWN =    2u;
+const uint BEE_LEFT =    3u;
+const uint BEE_RIGHT =   4u;
+const uint BEE_BACK =    5u;
+const uint BEE_FORWARD = 6u;
+
+const uint BEE_READY_OFFSET = 8u;
+const uint BEE_MOVE_OFFSET  = 16u;
+
+
+/*
+Return random bee direction
+*/
+uint get_random_direction(uint frame_seed){
+    return min(uint(rand_fast(uvec3(0u), frame_seed) * 6.0), 5u) + 1u;
+}
+
+/*
+return true if voxel is air or a bee with b_idx index
+*/
+bool is_voxel_free_to_move(uvec4 voxel, uint b_idx) {
+    return voxel.r == 0u || (get_type(voxel.r) == 6u && voxel.b == b_idx);
+}
+
+/*
+Return if index at the direction is empty or belongs to the same bee
+*/
+bool can_move_to(uvec4 neighbors[3][3][3], uint dir, uint b_idx) {
+    switch (dir) {
+        case BEE_UP:      return is_voxel_free_to_move(neighbors[1][2][1], b_idx);
+        case BEE_DOWN:    return is_voxel_free_to_move(neighbors[1][0][1], b_idx);
+        case BEE_LEFT:    return is_voxel_free_to_move(neighbors[0][1][1], b_idx);
+        case BEE_RIGHT:   return is_voxel_free_to_move(neighbors[2][1][1], b_idx);
+        case BEE_BACK:    return is_voxel_free_to_move(neighbors[1][1][0], b_idx);
+        case BEE_FORWARD: return is_voxel_free_to_move(neighbors[1][1][2], b_idx);
+        default:          return false;
+    }
+}
+
+/*
+Checks if every voxel with unique index b is ready to move in direction.
+
+if it reaches max voxels it returns early
+
+idx - bee index
+*/
+bool can_everyone_move(uvec4[3][3][3] neighbors, uint direction, uint max_voxels, uint idx){
+    uint voxels = 0;
+    for(int x = 0; x < 3; x++){
+        for(int y = 0; y < 3; y++){
+            for (int z = 0; z < 3; z++){
+                if(x == 1 && y == 1 && z == 1)
+                    continue;
+
+                uvec4 value = neighbors[x][y][z];
+                uint type = get_type(value.r);
+                if (type == 6u && value.b == idx){
+                    if(value.g!= direction){
+                        return false;
+                    }
+                    voxels ++;
+                    if(voxels >= max_voxels)
+                        return true;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+/*
+searchs for core and return it direction
+*/
+uint get_core_direction(uvec4[3][3][3] neighbors, uint core_idx, uint idx){
+    for(int x = 0; x < 3; x++){
+        for(int y = 0; y < 3; y++){
+            for (int z = 0; z < 3; z++){
+                if(x == 1 && y == 1 && z == 1)
+                    continue;
+
+                uvec4 value = neighbors[x][y][z];
+                
+                if(value.r == core_idx && value.b == idx){
+                    return value.g;
+                }
+            }
+        }
+    }
+    return 0u;
+}
+
+bool is_incoming_bee(uvec4 neighbor, uint expected_dir) {
+    return get_type(neighbor.r) == 6u && neighbor.g == (expected_dir + 16u);
+}
+
+/*
+Checks if any adjacent bee voxel wants to move into this position.
+If found, writes it to `incoming` (with g reset to 0) and returns true.
+*/
+bool find_incoming_bee(uvec4 neighbors[3][3][3], out uvec4 incoming) {
+    if (is_incoming_bee(neighbors[1][0][1], BEE_UP))      { incoming = neighbors[1][0][1]; incoming.g = 0u; return true; }
+    if (is_incoming_bee(neighbors[1][2][1], BEE_DOWN))    { incoming = neighbors[1][2][1]; incoming.g = 0u; return true; }
+    if (is_incoming_bee(neighbors[2][1][1], BEE_LEFT))    { incoming = neighbors[2][1][1]; incoming.g = 0u; return true; }
+    if (is_incoming_bee(neighbors[0][1][1], BEE_RIGHT))   { incoming = neighbors[0][1][1]; incoming.g = 0u; return true; }
+    if (is_incoming_bee(neighbors[1][1][2], BEE_BACK))    { incoming = neighbors[1][1][2]; incoming.g = 0u; return true; }
+    if (is_incoming_bee(neighbors[1][1][0], BEE_FORWARD)) { incoming = neighbors[1][1][0]; incoming.g = 0u; return true; }
+
+    return false;
+}
+
+/*
+return true if tail has its core (it might die)
+*/
+bool has_core(uvec4 neighbors[3][3][3], uint core_idx, uint idx) {
+    for (int x = 0; x < 3; x++) {
+        for (int y = 0; y < 3; y++) {
+            for (int z = 0; z < 3; z++) {
+                if (x == 1 && y == 1 && z == 1) continue;
+                uvec4 value = neighbors[x][y][z];
+                if (value.r == core_idx && value.b == idx) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}

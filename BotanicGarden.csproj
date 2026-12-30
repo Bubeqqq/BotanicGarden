@@ -6,6 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="simulation\analysis\analysis.glsl" />
+    <Content Include="simulation\analysis\analysis.glsl.import" />
+    <Content Include="simulation\interaction\interaction.glsl" />
+    <Content Include="simulation\interaction\interaction.glsl.import" />
     <Content Include="simulation\render\dda_render.gdshader" />
     <Content Include="simulation\render\dda_render_rtx_on.gdshader" />
   </ItemGroup>

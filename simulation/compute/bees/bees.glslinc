@@ -1,0 +1,23 @@
+/*
+
+Bee consist of 2 moving voxels
+We have core centre that decides the movement and tail going after it.
+
+g - canal is direction in which core wants to move
+if voxel can move in that direction then it sets its g-value to value of core.
+Else it stays at 0.
+
+b-canal unique index of every structure
+
+Every bee in 1 frame can move only in the same direction.
+
+Frames:
+ 
+1. Core wants to move in direction
+2. Everybody check if they can move in that direction. Empty space is either air or bee with the same index b
+3. If everybody can move, core adds 8 to its direction. else it is set to 0.
+4. If core directions is > 6, everybody adds 16 to the direction. Core adds 8 once again.
+   If core direction is 0, then all the voxels sets its direction to 0.
+5. Air and bee-voxels checks if bee at the direction have direction index > 6 + 8. If it is, air takes its values. bee disapear.
+
+*/

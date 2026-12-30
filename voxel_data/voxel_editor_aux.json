@@ -45,7 +45,9 @@
 	"10245": "Grass_1_not_growable",
 	"10246": "Grass_2_not_growable",
 	"10247": "Grass_3_not_growable",
-	"10248": "Grass_4_not_growable"
+	"10248": "Grass_4_not_growable",
+	"12288": "Core",
+	"12289": "Tail"
   },
   "groups": {
 	"Kwiat1": [
@@ -93,6 +95,10 @@
 	  8195,
 	  8196,
 	  8197
+	],
+	"Bee1": [
+	  12288,
+	  12289
 	]
   },
   "type_names": {
@@ -102,7 +108,7 @@
 	"3": "Soils",
 	"4": "Falling_Blocks",
 	"5": "Grass",
-	"6": "",
+	"6": "Bees",
 	"7": "",
 	"8": "",
 	"9": "",

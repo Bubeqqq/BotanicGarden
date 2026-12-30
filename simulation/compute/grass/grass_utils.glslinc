@@ -1,0 +1,23 @@
+// Description - Finds grass block on y-level with water level greater than min_water_level
+//
+// Params : 
+// neighbors - 3x3x3 voxel neighborhood
+// y - middle value in coordinates in neighboars
+// min_water_level - value smaller than searched canal a
+//
+// Returns - founded grass block or 0 if not found
+uvec4 find_grass_on_y_axis_with_minimal_water(int y, uint min_water_level, uvec4[3][3][3] neighbors){
+    for(int x = 0; x < 3; x++){
+        for(int z = 0; z < 3; z++){
+            if(x == 1 && y == 1 && z == 1)
+            continue;
+
+            uvec4 v = neighbors[x][y][z];
+
+            if(((v.r >> 11u) & 0x1Fu) == 5 && v.a > min_water_level){
+                return v;
+            }
+        }
+    }
+    return uvec4(0u);
+}

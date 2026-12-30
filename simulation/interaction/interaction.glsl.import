@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bgd7ekcexh32q"
+path="res://.godot/imported/interaction.glsl-9286fec27585d9bbbe522f3fb5345619.res"
+
+[deps]
+
+source_file="res://simulation/interaction/interaction.glsl"
+dest_files=["res://.godot/imported/interaction.glsl-9286fec27585d9bbbe522f3fb5345619.res"]
+
+[params]
+

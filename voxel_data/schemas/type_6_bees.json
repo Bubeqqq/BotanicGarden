@@ -1,0 +1,63 @@
+{
+  "type": 6,
+  "name": "Bees",
+  "shader": "simulation/compute/bees.glslinc",
+  "description": "Bee voxels. Consists of a core voxel that carries a seed id, tracks lifespan, and links to its back voxel, and a back voxel that links back to its core.",
+  "variant_field": "s0",
+  "fields": {
+    "s0": {
+      "label": "Bee part",
+      "short": "part",
+      "kind": "variant",
+      "description": "Which part of the bee this voxel is. Decides what s2..s7 mean."
+    },
+    "s1": {
+      "label": "Species id",
+      "short": "species",
+      "kind": "species",
+      "max": 2047,
+      "description": "Shared by all parts of one bee species. 0 = not recorded. At most 2047."
+    }
+  },
+  "variants": {
+    "0": {
+      "name": "Core",
+      "description": "Main body of the bee. Holds the back voxel id (s2), carried seed id (s3), and remaining time before the bee dies (s4).",
+      "fields": {
+        "s2": {
+          "label": "Back id",
+          "short": "back",
+          "kind": "index",
+          "target": { "type": 6, "variant": 1 },
+          "description": "Index of the back part of this bee."
+        },
+        "s3": {
+          "label": "Seed id",
+          "short": "seed",
+          "kind": "index",
+          "description": "Voxel index of the seed carried or spawned by this bee."
+        },
+        "s4": {
+          "label": "Lifespan",
+          "short": "life",
+          "kind": "int",
+          "default": 1000,
+          "description": "Time (in steps) after which the bee dies."
+        }
+      }
+    },
+    "1": {
+      "name": "Back",
+      "description": "Rear part of the bee. Holds a reference to its core voxel (s2).",
+      "fields": {
+        "s2": {
+          "label": "Core id",
+          "short": "core",
+          "kind": "index",
+          "target": { "type": 6, "variant": 0 },
+          "description": "Index of the core part of this bee."
+        }
+      }
+    }
+  }
+}

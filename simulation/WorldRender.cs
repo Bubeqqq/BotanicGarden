@@ -276,8 +276,8 @@ public partial class WorldRender : Node3D
         SetupComputeShaderData("res://voxel_data/voxel_data.json", options[0], weather);
         SetComputeShader("res://simulation/compute/main.glsl", 0.02f);
 
-        SetupInteractionShader("res://simulation/compute/interaction.glsl");
-        SetupAnalysisShader("res://simulation/compute/Analysis.glsl");
+        SetupInteractionShader("res://simulation/interaction/interaction.glsl");
+        SetupAnalysisShader("res://simulation/analysis/analysis.glsl");
         
         GD.Print("Done");
     }

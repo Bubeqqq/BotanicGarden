@@ -1,0 +1,19 @@
+// Water params
+const uint MAX_WATER_LEVEL = 10000u;
+const uint TRANSFER_RATE = 10u;
+const uint TICKS_BETWEEN_SOIL_DRYING = 6u;
+
+// Plants dying
+const uint TICKS_BETWEEN_PLANTS_DRYING = 6u;
+
+// Grass
+const uint TICKS_BETWEEN_GRASS_DRYING = 1u;
+const uint WATER_PER_DRYING_IN_GRASS = 10u;
+
+
+// Water index
+const uint WATER_IDX = 3;
+
+// Rain Settings
+const float RAIN_MIN_STEAM_PER_REGION = float(128u * 128u);
+const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 2);

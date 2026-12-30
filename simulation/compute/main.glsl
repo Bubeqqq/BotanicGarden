@@ -31,39 +31,51 @@ layout(push_constant, std430) uniform Params {
 	uint frame_seed;
 } params;
 
-// Water params
-const uint MAX_WATER_LEVEL = 10000u;
-const uint TRANSFER_RATE = 10u;
-const uint TICKS_BETWEEN_SOIL_DRYING = 6u;
+// Constants
+#include "res://simulation/compute/global_constants.glslinc"
 
-// Plants dying
-const uint TICKS_BETWEEN_PLANTS_DRYING = 6u;
-
-// Grass
-const uint TICKS_BETWEEN_GRASS_DRYING = 1u;
-const uint WATER_PER_DRYING_IN_GRASS = 10u;
-
-
-// Water index
-const uint WATER_IDX = 3;
-
-// Rain Settings
-const float RAIN_MIN_STEAM_PER_REGION = float(128u * 128u);
-const float RAIN_MAX_STEAM_PER_REGION = float(128u * 128u * 2);
-
-// Tools
+// Utils
 #include "res://simulation/compute/common_utils.glslinc"
 
+#include "res://simulation/compute/bees/bees_utils.glslinc"
+#include "res://simulation/compute/grass/grass_utils.glslinc"
+#include "res://simulation/compute/plants/flower_utils.glslinc"
+#include "res://simulation/compute/soils/soil_utils.glslinc"
+#include "res://simulation/compute/special_voxels/air/air_utils.glslinc"
+
 // Shaders for computations
-#include "res://simulation/compute/gravity.glslinc"
-#include "res://simulation/compute/air.glslinc"
-#include "res://simulation/compute/steam.glslinc"
-#include "res://simulation/compute/rain.glslinc"
-#include "res://simulation/compute/water.glslinc"
-#include "res://simulation/compute/flower.glslinc"
-#include "res://simulation/compute/soil.glslinc"
-#include "res://simulation/compute/falling_blocks.glslinc"
-#include "res://simulation/compute/grass.glslinc"
+
+// SPECIAL
+
+// Gravity
+#include "res://simulation/compute/special_voxels/gravity/gravity.glslinc"
+
+// Air
+#include "res://simulation/compute/special_voxels/air/air.glslinc"
+
+// Steam
+#include "res://simulation/compute/special_voxels/steam/steam.glslinc"
+
+// Rain
+#include "res://simulation/compute/special_voxels/rain/rain.glslinc"
+
+// Water
+#include "res://simulation/compute/special_voxels/water/water.glslinc"
+
+// TYPES
+
+// Plants
+#include "res://simulation/compute/plants/flower.glslinc"
+
+// Soil
+#include "res://simulation/compute/soils/soil.glslinc"
+
+// Falling blocks
+#include "res://simulation/compute/falling_blocks/falling_blocks.glslinc"
+
+// Grass
+#include "res://simulation/compute/grass/grass.glslinc"
+
 
 uvec4 get_voxel(ivec3 pos, ivec3 grid_size) {
 	if (pos.x < 0 || pos.x >= grid_size.x ||
@@ -74,34 +86,14 @@ uvec4 get_voxel(ivec3 pos, ivec3 grid_size) {
 	return imageLoad(input_img, pos);
 }
 
-void main() {
-	ivec3 position = ivec3(gl_GlobalInvocationID.xyz);
-	ivec3 grid_size = imageSize(input_img);
-
-    // Update Weather
+void update_weather(ivec3 position, ivec3 grid_size){
     if (position == ivec3(0,0,0)) {
         raining[next_tick(simulation_timer)] = uint(will_rain(simulation_timer, grid_size));
         steam_count[next_tick(simulation_timer)] = 0u;
     }
-    
-    if (position.x >= grid_size.x || position.y >= grid_size.y || position.z >= grid_size.z) { //if voxel is out of bounds
-        return;
-    }
-  
-	uvec4 current_value = get_voxel(position, grid_size);
-    uint type = (current_value.r >> 11u) & 0x1Fu; //type of voxel
-    uint index = current_value.r; //index in that type
-    
-    uvec4 new_value = uvec4(current_value.r, current_value.g, current_value.b ,current_value.a);
-    
-    //Types that don't requeire scanning
-    
-    if(type == 1){ //statics
-        imageStore(output_img, position, new_value);
-        return;
-    }
-    
-    //types that require scanning 
+}
+
+uvec4[3][3][3] get_neighbors(ivec3 position, ivec3 grid_size){
     uvec4 neighbors[3][3][3];
 
     for (int dx = -1; dx <= 1; dx++) {
@@ -114,15 +106,19 @@ void main() {
             }
         }
     }
+    
+    return neighbors;
+}
 
-    //111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
-
+uvec4 update_voxel(uvec4[3][3][3] neighbors, uint type, uint index){
+    uvec4 new_value = neighbors[1][1][1];
+    
     // if a new block needs gravity add it here and to `common_utils.glslinc > check_gravity_effect`
     if(type == 0){ // Special voxels
         if(index == 0){ // Air
             new_value = calculate_air(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
         }else
-            new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
+        new_value = calculate_gravity_blocks(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }else if(type == 2){ // Plants
         new_value = calculate_flower(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }else if(type == 3){ // Soil
@@ -132,6 +128,35 @@ void main() {
     }else if(type == 5){ // Grass
         new_value = calculate_grass(neighbors, gl_GlobalInvocationID.xyz, params.frame_seed, simulation_timer);
     }
+    
+    return new_value;
+}
+
+void main() {
+	ivec3 position = ivec3(gl_GlobalInvocationID.xyz);
+	ivec3 grid_size = imageSize(input_img);
+
+    update_weather(position, grid_size);
+    
+    if (position.x >= grid_size.x || position.y >= grid_size.y || position.z >= grid_size.z) { //if voxel is out of bounds
+        return;
+    }
+  
+	uvec4 current_value = get_voxel(position, grid_size);
+    uint type = get_type(current_value.r); //type of voxel
+    uint index = current_value.r; //index in that type
+    
+    //Types that don't requeire scanning
+    
+    if(type == 1){ //statics
+        imageStore(output_img, position, current_value);
+        return;
+    }
+    
+    //types that require scanning 
+    uvec4 neighbors[3][3][3] = get_neighbors(position, grid_size);
+    uvec4 new_value = update_voxel(neighbors, type, index);
+    
 
     // Count the steam this step produces into the next step's slot; will_rain reads it next step.
     if (new_value.r == 4u) atomicAdd(steam_count[next_tick(simulation_timer)], 1u);
